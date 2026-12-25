@@ -33,7 +33,8 @@ number for the song, its key, and which of the three was on.
 - **Only the green pads start a melody.** Dice, a scale and a voice make no sound of their own: the count goes on, and they are heard from
   the next note that is due. The deep note changes with that note. Stopped, they are silent.
 - Hold pulses the note it is on, four times a beat, and the tune goes on unheard underneath.
-- End takes it home: the ending always falls to the home note.
+- End takes it home: the ending always falls to the home note. Pressed again, at any time after, it stops at once: every note is let go and
+  only the delay and the room are left.
 - Mood changes the scale and keeps the melody. Of the slider, only where it stops counts.
 - The tempo is the host's, 88 if it gives none. It doesn't follow the host's play and stop, or its bar lines.
 

@@ -31,7 +31,9 @@ It takes its tempo from the project, and plays whether or not the project is pla
 3. Press **Dice** for a new one. While one is going it carries on in time, and the new one takes over from its next note.
 4. Slide **Mood**: the same melody in a brighter or a darker scale.
 5. Hold **Hold** to pulse the note it is on.
-6. Press **End** to take it home.
+6. Press **End** to take it home. Press it again to stop at once.
+
+With another of these plugins beside it, give each its own MIDI channel: right-click the panel, **MIDI Channel** (docs/MIDI.md).
 
 With the plugin's window in front: 1, 2, 3, D, H, E, and up and down for Mood. Every control has a MIDI CC
 ([docs/CONTROLS.md](docs/CONTROLS.md)), on any channel.

@@ -88,7 +88,7 @@ public:
     // One thing for the voices to do. They are done in order.
     struct Do
     {
-        enum class What { strike, release, releaseAll, hush } what = What::strike;
+        enum class What { strike, release, releaseAll, hush, stop } what = What::strike;
         std::size_t voice = 0, slot = 0;
         std::size_t as = 0;    // which pad's voice the deep note plays with
         int midi = 0;
@@ -136,13 +136,12 @@ public:
         if (pads.pressed == endPad)
         {
             want = none;
-            if (running)
-            {
-                if (ending)
-                    running = false;   // Hold is taking it home already: then it only has to stay there
-                else
-                    wantEnd = true;
-            }
+            if (! running || wantEnd)
+                stop();            // pressed again
+            else if (ending)
+                running = false;   // Hold is taking it home already: then it only has to stay there
+            else
+                wantEnd = true;
         }
         else if (pads.pressed >= 0)
         {
@@ -196,6 +195,21 @@ private:
         double at = 0.0;
         std::size_t voice = 0, slot = 0;
     };
+    // Now, wherever it has got to: every note is let go, and only the delay and the room are left.
+    void stop() noexcept
+    {
+        running = playing = ending = wantEnd = false;
+        homeAt = 0.0;
+        note = none;
+        hushBass();
+        for (auto& d : due)
+            d.at = 0.0;
+        windUntil = 0.0;
+        if (sounding == gut || sounding == steel)
+            todo.add ({ Do::What::hush, sounding });
+        todo.add ({ Do::What::stop });   // and a quick fade on all of them, as a low tine takes a second to be damped
+    }
+
     // Dice and the scales make no sound of their own: what is sounding is left alone, the count goes on, and it is heard from the next
     // note that is due. Not in an ending, which is taken home as it began.
     void takeTunes() noexcept
