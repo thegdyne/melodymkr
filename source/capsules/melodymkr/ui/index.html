@@ -18,7 +18,7 @@
 </head>
 <body>
 <style>
-  .us-deck { display: grid; gap: 14px; } .us-top { display: grid; gap: 14px; } .us-low { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .us-deck { display: grid; gap: 14px; } .us-top { display: grid; gap: 14px; } .us-low { display: grid; grid-template-columns: 300px 1fr 1fr; gap: 14px; }
   #melody .key-face { position: relative; } .us-dot { position: absolute; left: 50%; top: 53%; width: 42px; height: 34px; transform: translate(-50%, -50%); border-radius: 7px; pointer-events: none; }
   #scales { gap: 12px; padding: 0 26px; justify-content: space-between; } #scales > * { flex: 1; } #scales .pill-btn { width: 100%; height: 50px; justify-content: center; font: 600 21px/1 "Barlow Semi Condensed", sans-serif; text-transform: none; letter-spacing: 0.02em; }
   .us-deck .pane { padding: 12px 22px 14px; gap: 8px; } .us-line { gap: 16px; justify-content: space-evenly; align-items: center; } .us-deck h2 { text-align: left; padding-left: 14px; }
@@ -30,6 +30,7 @@
   .us-marks { display: flex; flex-direction: column; justify-content: space-between; height: 138px; align-self: flex-start; margin-top: 6px; margin-left: 18px; } .us-marks button { all: unset; cursor: pointer; font: 600 24px/30px "Barlow Semi Condensed", sans-serif; opacity: 0.55; } .us-marks button.us-on { opacity: 1; }
   #shape { justify-content: center; }
   .us-dim { opacity: 0.38; }
+  .us-three { display: flex; gap: 16px; } .us-three .v-ctrl { width: 104px; }
 </style>
 
 <!-- ===== PANEL ===== -->
@@ -46,7 +47,8 @@
     </div>
     <div class="us-low">
       <section class="pane cream"><h2>Mood</h2><div class="pane-row us-line" id="shape"></div></section>
-      <section class="pane dark"><h2>Sound</h2><div class="pane-row us-line" id="instrument"></div></section>
+      <section class="pane dark"><h2>Voice</h2><div class="pane-row us-line" id="instrument"></div></section>
+      <section class="pane metal"><h2>Mix</h2><div class="pane-row us-line" id="mix"></div></section>
     </div>
   </div>
 </div>
@@ -56,6 +58,24 @@
 window.addEventListener("DOMContentLoaded", () => {
 const plugin = window.plugin;
 const SOUNDS = ["Gut", "Steel", "Wind", "Tine", "String"], TUNES = 3;
+// Three dials for each voice. Only the voice that is on shows its three.
+const VOICE_DIALS = [
+  [{ id: "gut_finger", name: "Finger", min: 0, max: 1, def: 0.5, unit: "%", help: "How it is plucked: soft flesh on the left, a nail near the bridge on the right. From the next note" },
+   { id: "gut_body", name: "Body", min: 0, max: 1, def: 0.5, unit: "%", help: "How much of the wooden box is heard, and how hard the finger knocks it" },
+   { id: "gut_ring", name: "Ring", min: 0.3, max: 30, def: 9, unit: "s", skew: 0.35, help: "How long a note sounds. Short on the left, so there is space between them. On the right they ring over each other" }],
+  [{ id: "steel_place", name: "Place", min: 0.04, max: 0.5, def: 0.2, unit: "%", help: "Where along the wire it is plucked. Left, near the end: thin and sharp. Right, the middle: round and hollow. From the next note" },
+   { id: "steel_lean", name: "Lean", min: -1, max: 0.6, def: -0.35, unit: "%", help: "Which harmonics fade first. Left, the high ones, so it goes dark. Right, the low ones, and they climb upwards into glass" },
+   { id: "steel_ring", name: "Ring", min: 0.3, max: 30, def: 9, unit: "s", skew: 0.35, help: "How long a note sounds. Short on the left, so there is space between them. On the right they ring over each other" }],
+  [{ id: "wind_breath", name: "Breath", min: 0.2, max: 1, def: 0.55, unit: "%", help: "How hard it is blown. Left, it hardly speaks. Right, it is loud and bright, and now and then a note cracks" },
+   { id: "wind_air", name: "Air", min: 0, max: 1, def: 0.3, unit: "%", help: "How much of the air going out is heard, round the note and before it catches" },
+   { id: "wind_vibrato", name: "Vibrato", min: 0, max: 1, def: 0.5, unit: "%", help: "Up to the middle, only long notes have it, as a player does. Past the middle, quick ones have it too. At 0 there is none" }],
+  [{ id: "tine_voicing", name: "Voicing", min: 0, max: 1, def: 0.4, unit: "%", help: "Where the metal rests in front of the pickup. Left, off to one side: round. Right, straight in front: hollow, an octave up" },
+   { id: "tine_distance", name: "Distance", min: -1, max: 1, def: 0, unit: "%", help: "How near the pickup is. Left, far away: pure. Right, close: it growls" },
+   { id: "tine_bell", name: "Bell", min: 0, max: 1, def: 0.4, unit: "%", help: "How much chime there is as it is struck. Past the middle there is more, and it rings longer. From the next note" }],
+  [{ id: "string_voicing", name: "Voicing", min: 0, max: 1, def: 0.4, unit: "%", help: "Where the string rests in front of the pickup. Left, off to one side: round. Right, straight in front: hollow and nasal" },
+   { id: "string_distance", name: "Distance", min: -1, max: 1, def: 0, unit: "%", help: "How near the pickup is. Left, far away: pure. Right, close: it growls" },
+   { id: "string_ring", name: "Ring", min: 0.25, max: 4, def: 1, unit: "x", skew: 0.43, help: "How long a note sounds. Short on the left. On the right it is let go more slowly, so the notes run into each other" }]
+];
 const c = Lab.controls([
   { id: "input_level", name: "Input", min: -24, max: 12, def: 0, unit: "dB", cc: 41 },
   { id: "input_mute", name: "Input Mute", kind: "toggle", cc: 102, help: "Stops what comes in" },
@@ -71,6 +91,7 @@ const c = Lab.controls([
   { id: "size", name: "Size", min: 0, max: 1, def: 0.5, unit: "%", cc: 25, help: "How big the room is, and how long it rings: small and short on the left, big and long on the right. Reverb is how much of it is heard" },
   { id: "sound", name: "Instrument", labels: SOUNDS, def: 3, cc: 101, help: "Which instrument is heard. It takes over with the next note, in the middle of a tune too" },
   ...SOUNDS.map((name, i) => ({ id: "sound_" + (i + 1), name, kind: "trigger", cc: 31 + i, help: "Goes straight to " + name + ". A pad on the Launchpad" })),
+  ...VOICE_DIALS.flatMap(three => three.map((dial, i) => ({ ...dial, cc: 26 + i }))),   // the controller's three knobs move the ones that show
   { id: "fine", name: "Fine", kind: "toggle", cc: 99 }
 ]);
 
@@ -99,7 +120,22 @@ const scaleNow = () => 4 - Math.max(1, Math.min(4, Math.round(c.mood.getScaledVa
 const showScale = () => names.forEach((b, i) => b.classList.toggle("us-on", i === scaleNow()));
 c.mood.valueChangedEvent.addListener(showScale); showScale();
 put("instrument", Vintage.slide(c.sound, { width: 74 }));
-for (const id of ["level", "delay", "reverb", "size"]) put("instrument", Vintage.dial(c[id], { size: 84 }));
+// One dial that stands for one of several controls, whichever pick() says. It is always on the page and always the same dial: only what it moves
+// changes, with its name, its tooltip and what a right click learns. Each control keeps its own value.
+function standsFor(list, pick, options) {
+  const listeners = new Set(), now = () => list[pick()], tell = () => listeners.forEach(fn => fn(now().getNormalisedValue()));
+  const front = { name: now().name, help: now().help, getNormalisedValue: () => now().getNormalisedValue(), setNormalisedValue: v => now().setNormalisedValue(v), reset: () => now().reset(), valueChangedEvent: { addListener: fn => listeners.add(fn) } };
+  const { el } = Vintage.dial(front, options), name = el.querySelector(".v-name");
+  list.forEach(control => control.valueChangedEvent.addListener(() => { if (control === now()) tell(); }));
+  const show = () => { const { id, name: called, help, cc } = now(); name.textContent = called; el.dataset.param = id; el.title = `${help}. Double-click to reset\nCC ${cc}`; el.querySelectorAll("[title]").forEach(part => { part.title = el.title; }); tell(); };
+  show();
+  return { el, show };
+}
+const three = document.createElement("div"); three.className = "us-three"; put("instrument", { el: three });
+const dials = [0, 1, 2].map(i => standsFor(VOICE_DIALS.map(voice => c[voice[i].id]), () => c.sound.getScaledValue(), { size: 96 }));
+three.append(...dials.map(dial => dial.el));
+c.sound.valueChangedEvent.addListener(() => dials.forEach(dial => dial.show()));
+for (const id of ["level", "delay", "reverb", "size"]) put("mix", Vintage.dial(c[id], { size: 84 }));
 document.querySelectorAll(".pane").forEach(pane => Vintage.screws(pane, { size: 15 }));
 
 // From the computer's keyboard, when the window has it.

@@ -15,6 +15,24 @@ inline constexpr params::FloatParameter reverb { "reverb", "Reverb", 0.0f, 100.0
 inline constexpr params::FloatParameter size { "size", "Size", 0.0f, 100.0f, 50.0f, 1.0f, "%", 1 };
 inline constexpr params::FloatParameter inputLevel { "input_level", "Input", -24.0f, 12.0f, 0.0f, 1.0f, "dB", 1 };
 
+// Three dials for each voice. The panel shows the three of the one that is on, and the controller's three knobs move those.
+// Steel's Lean stops at 60: past that it is shrill.
+inline constexpr params::FloatParameter gutFinger { "gut_finger", "Gut Finger", 0.0f, 100.0f, 50.0f, 1.0f, "%", 1 };
+inline constexpr params::FloatParameter gutBody { "gut_body", "Gut Body", 0.0f, 100.0f, 50.0f, 1.0f, "%", 1 };
+inline constexpr params::FloatParameter gutRing { "gut_ring", "Gut Ring", 0.3f, 30.0f, 9.0f, 0.35f, "s", 1 };
+inline constexpr params::FloatParameter steelPlace { "steel_place", "Steel Place", 4.0f, 50.0f, 20.0f, 1.0f, "%", 1 };
+inline constexpr params::FloatParameter steelLean { "steel_lean", "Steel Lean", -100.0f, 60.0f, -35.0f, 1.0f, "%", 1 };
+inline constexpr params::FloatParameter steelRing { "steel_ring", "Steel Ring", 0.3f, 30.0f, 9.0f, 0.35f, "s", 1 };
+inline constexpr params::FloatParameter windBreath { "wind_breath", "Wind Breath", 20.0f, 100.0f, 55.0f, 1.0f, "%", 1 };
+inline constexpr params::FloatParameter windAir { "wind_air", "Wind Air", 0.0f, 100.0f, 30.0f, 1.0f, "%", 1 };
+inline constexpr params::FloatParameter windVibrato { "wind_vibrato", "Wind Vibrato", 0.0f, 100.0f, 50.0f, 1.0f, "%", 1 };
+inline constexpr params::FloatParameter tineVoicing { "tine_voicing", "Tine Voicing", 0.0f, 100.0f, 40.0f, 1.0f, "%", 1 };
+inline constexpr params::FloatParameter tineDistance { "tine_distance", "Tine Distance", -100.0f, 100.0f, 0.0f, 1.0f, "%", 1 };
+inline constexpr params::FloatParameter tineBell { "tine_bell", "Tine Bell", 0.0f, 100.0f, 40.0f, 1.0f, "%", 1 };
+inline constexpr params::FloatParameter stringVoicing { "string_voicing", "String Voicing", 0.0f, 100.0f, 40.0f, 1.0f, "%", 1 };
+inline constexpr params::FloatParameter stringDistance { "string_distance", "String Distance", -100.0f, 100.0f, 0.0f, 1.0f, "%", 1 };
+inline constexpr params::FloatParameter stringRing { "string_ring", "String Ring", 0.25f, 4.0f, 1.0f, 0.43f, "x", 1 };
+
 // Dark at the bottom of the slider, bright at the top. The scales in Player.h go the other way.
 inline constexpr params::SteppedParameter mood { "mood", "Mood", { "Phrygian", "Minor", "Dorian", "Mixolydian" }, 4, 1, 1 };
 inline constexpr params::SteppedParameter sound { "sound", "Instrument", { "Gut", "Steel", "Wind", "Tine", "String" }, 5, 3, 1 };
@@ -38,7 +56,12 @@ inline constexpr params::BoolParameter sound5 { "sound_5", "String", false, 1 };
 inline constexpr params::BoolParameter fine { "fine", "Fine", false, 1 };
 
 // Host parameter order: floats, then stepped, then bools.
-inline constexpr std::array floats { &level, &delay, &reverb, &size, &inputLevel };
+inline constexpr std::array floats { &level, &delay, &reverb, &size, &inputLevel,
+                                     &gutFinger, &gutBody, &gutRing,
+                                     &steelPlace, &steelLean, &steelRing,
+                                     &windBreath, &windAir, &windVibrato,
+                                     &tineVoicing, &tineDistance, &tineBell,
+                                     &stringVoicing, &stringDistance, &stringRing };
 inline constexpr std::array stepped { &mood, &sound };
 inline constexpr std::array bools { &inputMute, &play1, &play2, &play3, &roll, &quiet, &hold, &mood1, &mood2, &mood3, &mood4,
                                     &sound1, &sound2, &sound3, &sound4, &sound5, &fine };

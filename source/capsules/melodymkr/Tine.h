@@ -7,7 +7,8 @@
 #include <numbers>
 
 // Tine and String: struck metal in front of a magnet, as in an electric piano, and the same pickup in front of a plucked steel
-// string. Sketch 2 of Tine (handoff/sketch.html), at the settings MelodyMKR plays it with.
+// string. Sketch 2 of Tine (handoff/sketch.html), at the settings MelodyMKR plays it with, but for the
+// three dials each has on the panel.
 //
 // CREDIT: the approach, and the figures marked NE, are from NACHTEULE by swtdr34mz (@errorkit),
 // https://github.com/swtdr34mz-afk/NACHTEULE, GPL-3.0-or-later, Copyright (C) 2026 swtdr34mz. It was tuned against jRhodes3d by
@@ -19,6 +20,17 @@ class Tine
 public:
     static constexpr std::size_t blockSize = 128, voiceCount = 8;
     using Block = std::array<double, blockSize>;
+
+    // What is on the panel. They start where the two were liked by ear.
+    struct Dials
+    {
+        double voicing = 0.4;    // where the metal rests: off to one side at 0, straight in front of the magnet at 1
+        double distance = 0.0;   // -1 far from the magnet, 1 close
+        double bell = 0.4;       // the tine's chime
+        double ring = 1.0;       // the string: how many times as long it rings, and how much more slowly it is let go
+    };
+    // From the next block. Bell is heard from the next note, and the rest at once.
+    void set (const Dials& forTine, const Dials& forString) noexcept { dials = { forTine, forString }; }
 
     void prepare (double newRate) noexcept
     {
@@ -39,10 +51,14 @@ public:
         if (wire)
             stringPartials (v, m);
         else
-            tinePartials (v, m, midi, bell * 6.0 * (0.12 + 0.88 * strength));
+        {
+            const auto bell = dials[0].bell;
+            tinePartials (v, m, midi, bell * 6.0 * std::max (1.0, std::pow (bell / 0.4, 0.7)) * (0.12 + 0.88 * strength), 1.0 / (1.0 + 2.5 * std::max (0.0, bell - 0.4)));
+        }
         const auto hard = (wire ? 1.1 : 1.0) * table (keys, hardest, m), soft = table (keys, softest, m);
         const auto swing = soft * std::pow (hard / soft, std::pow (strength, wire ? 0.8 : 0.5));
         v.swing = soft * std::pow (hard / soft, 0.55);
+        v.leap = v.isOn ? v.was : 0.0;   // one that is still ringing fades out under the new note
         v.pickup.clear();
         v.isHeld = v.isOn = true;
         v.damp = 0.0;
@@ -78,8 +94,11 @@ public:
             if (! v.isOn)
                 continue;
             v.damp += ((v.isHeld ? 0.0 : 1.0) - v.damp) * (1.0 - std::exp (-static_cast<double> (blockSize) / rate / 0.012));
-            v.run (fast, 1.0 / (1.0 + 14.0 * v.damp * std::pow (2.0, (v.midi - 60.0) / 30.0)));
-            v.pickup.run (fast, v.hz, v.swing);
+            const auto& dial = dials[v.wire ? 1 : 0];
+            const auto ring = v.wire ? dial.ring : 1.0;
+            v.run (fast, 1.0 / (1.0 / ring + 14.0 * v.damp * std::pow (2.0, (v.midi - 60.0) / 30.0) / (ring * ring)));
+            v.pickup.run (fast, restOf (dial.voicing, v.wire), nearOf (dial.distance, v.wire), v.hz, v.swing);
+            const auto fades = std::exp (-1.0 / (0.002 * rate));
             auto most = 0.0;
             for (auto& sample : out)
             {
@@ -89,7 +108,9 @@ public:
                     x = v.move (v.hit > 0 ? v.push * std::sin (pi * (v.hit-- - 0.5) / v.hitLong) : 0.0);
                     y = v.pickup.tick (x);
                 }
-                sample += v.trim * y;
+                v.was = v.trim * y + v.leap;
+                v.leap *= fades;
+                sample += v.was;
                 most = std::max (most, std::abs (x));
             }
             if (most < 1e-5 && v.hit <= 0)
@@ -101,7 +122,15 @@ public:
 
 private:
     static constexpr int over = 4;   // the pickup bends the wave, which makes new overtones, so it is worked out at four times the rate
-    static constexpr double pi = std::numbers::pi, tau = 2.0 * std::numbers::pi, bell = 0.4;
+    static constexpr double pi = std::numbers::pi, tau = 2.0 * std::numbers::pi;
+
+    // What Voicing and Distance do. A string brings overtones of its own, so a little goes a long way. A tine is nearly pure and has only
+    // what the pickup makes, so its dials reach further at the top. Both pass through 0.38 at 40%, where a real one's rests.
+    static double restOf (double voicing, bool wire) noexcept
+    {
+        return wire ? 0.62 - 0.6 * voicing : voicing < 0.4 ? 0.5 - 0.3 * voicing : 0.38 * (1.0 - (voicing - 0.4) / 0.6);
+    }
+    static double nearOf (double distance, bool wire) noexcept { return std::pow (wire ? 1.9 : distance > 0.0 ? 3.8 : 2.4, distance); }
     static constexpr std::size_t mostPartials = 22;
 
     // ===== A magnet and a coil =====
@@ -112,30 +141,40 @@ private:
     {
     public:
         void clear() noexcept { isMade = hasLast = false; }
-        void run (double fastRate, double hz, double swing) noexcept
+        // newRest, newNear: where the metal rests, in parts of the gap, and how many times nearer than usual the magnet is.
+        void run (double fastRate, double newRest, double newNear, double hz, double swing) noexcept
         {
             ease = 1.0 - std::exp (-1.0 / (0.02 * fastRate));
-            if (isMade)
+            if (isMade && std::abs (newRest - restTo) < 1e-9 && std::abs (newNear - nearTo) < 1e-9)
                 return;
+            restTo = newRest;
+            nearTo = newNear;
             // The coil itself: dull above 5.2 kHz (NE).
             const auto w = tau * 5200.0 / fastRate, al = std::sin (w) / 1.6, a0 = 1.0 + al, k = (1.0 - std::cos (w)) / 2.0 / a0;
             f = { k, 2.0 * k, k, -2.0 * std::cos (w) / a0, (1.0 - al) / a0 };
             // As loud for any note's middling swing.
-            auto sum = 0.0, was = pull (-rest);
+            auto sum = 0.0, was = pull (-restTo);
             for (int i = 1; i <= 128; ++i)
             {
-                const auto now = pull (swing * std::sin (tau * i / 128.0) - rest);
+                const auto now = pull (swing * nearTo * std::sin (tau * i / 128.0) - restTo);
                 sum += (now - was) * (now - was);
                 was = now;
             }
             to = 0.1 / std::sqrt (sum / 128.0) / (128.0 * hz / fastRate);
-            gain = to;
+            if (! isMade)
+            {
+                gain = to;
+                rest = restTo;
+                near = nearTo;
+            }
             isMade = true;
         }
         double tick (double x) noexcept
         {
             gain += (to - gain) * ease;
-            const auto now = pull (x - rest), volts = hasLast ? (now - last) * gain : 0.0;
+            rest += (restTo - rest) * ease;
+            near += (nearTo - near) * ease;
+            const auto now = pull (x * near - rest), volts = hasLast ? (now - last) * gain : 0.0;
             last = now;
             hasLast = true;
             const auto y = f[0] * volts + f[1] * a1 + f[2] * a2 - f[3] * b1 - f[4] * b2;
@@ -147,14 +186,14 @@ private:
         }
 
     private:
-        static constexpr double rest = 0.38, side = 0.18;   // where a real one's rests, by fitting four keys
+        static constexpr double side = 0.18;
         static double pull (double x) noexcept
         {
             const auto u = 1.0 + x * x + side * side;
             return 1.0 / (u * std::sqrt (u));
         }
         std::array<double, 5> f {};
-        double gain = 0.0, to = 0.0, ease = 0.0, last = 0.0, a1 = 0.0, a2 = 0.0, b1 = 0.0, b2 = 0.0;
+        double rest = 0.38, restTo = 0.38, near = 1.0, nearTo = 1.0, gain = 0.0, to = 0.0, ease = 0.0, last = 0.0, a1 = 0.0, a2 = 0.0, b1 = 0.0, b2 = 0.0;
         bool isMade = false, hasLast = false;
     };
 
@@ -196,7 +235,7 @@ private:
 
         std::array<double, mostPartials> ats {}, lasts {}, loud {}, re {}, im {}, cosine {}, sine {};
         std::size_t count = 0;
-        double push1 = 0.0, midi = 60.0, hz = 261.6, swing = 1.0, push = 0.0, damp = 0.0, trim = 1.0;
+        double push1 = 0.0, midi = 60.0, hz = 261.6, swing = 1.0, push = 0.0, damp = 0.0, trim = 1.0, was = 0.0, leap = 0.0;
         int hit = 0, hitLong = 1;
         bool isOn = false, isHeld = false, wire = false;
         Pickup pickup;
@@ -220,7 +259,8 @@ private:
         return values[i] + (values[i + 1] - values[i]) * std::clamp ((m - at[i]) / (at[i + 1] - at[i]), 0.0, 1.0);
     }
 
-    static void tinePartials (Voice& v, double m, int midi, double chime) noexcept
+    // chime: how much of it. dies: 1 as a real one's, less and it rings on.
+    static void tinePartials (Voice& v, double m, int midi, double chime, double dies) noexcept
     {
         v.count = 0;
         const auto up = std::clamp ((m - 28.0) / 73.0, 0.0, 1.0), d = table (keys, fadesAt, m), low = std::pow (2.0, (60.0 - m) / 24.0);
@@ -231,9 +271,9 @@ private:
         // the chime (NE).
         v.add (1.0, d, 0.82);
         v.add (1.0 + (0.08 + 0.13 * own) / v.hz, 1.9 * d, 0.09);
-        v.add (7.15 + 0.3 * (own - 0.5), 150.0 / shorter + d, high * (3.9 + 1.5 * up) / 7.15);
-        v.add (20.1, 330.0 / shorter + d, high * (3.6 + 7.4 * up) / 20.1);
-        v.add (37.8, 600.0 / shorter + d, high * (1.0 + 9.8 * up) / 37.8);
+        v.add (7.15 + 0.3 * (own - 0.5), 150.0 * dies / shorter + d, high * (3.9 + 1.5 * up) / 7.15);
+        v.add (20.1, 330.0 * dies / shorter + d, high * (3.6 + 7.4 * up) / 20.1);
+        v.add (37.8, 600.0 * dies / shorter + d, high * (1.0 + 9.8 * up) / 37.8);
     }
     // A steel string, plucked near its end and heard near its end. By guess, and liked by ear.
     static void stringPartials (Voice& v, double m) noexcept
@@ -255,5 +295,6 @@ private:
 
     double rate = 48000.0, fast = 192000.0;
     std::array<Voice, voiceCount> voices {};
+    std::array<Dials, 2> dials {};   // the tine's, the string's
 };
 }

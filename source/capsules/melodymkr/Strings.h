@@ -7,7 +7,8 @@
 #include <cstdint>
 #include <numbers>
 
-// Gut and Steel: plucked strings. Fence Wire, sketch 15 (handoff/sketch.html), at the settings MelodyMKR plays it with.
+// Gut and Steel: plucked strings. Fence Wire, sketch 15 (handoff/sketch.html), at the settings MelodyMKR plays it with, but for
+// the three dials each has on the panel.
 //
 // A Karplus string whose loop is one cycle of the note, 1024 steps long, read by a clock that sets the pitch. Every time round (hop), the
 // loop is taken apart into its harmonics by an FFT, each harmonic is changed a little, and it is put back. Between hops the sound
@@ -22,6 +23,17 @@ class Strings
 public:
     static constexpr std::size_t blockSize = 128;
     using Block = std::array<double, blockSize>;
+
+    // What is on the panel. They start where the two were liked by ear.
+    struct Dials
+    {
+        double finger = 0.5;   // Gut: soft flesh at 0, a nail near the bridge at 1
+        double body = 0.5;     // Gut: how much of the wooden box is heard
+        double gutRing = 9.0;
+        double place = 0.2;    // Steel: where it is plucked, in parts of its length
+        double lean = -0.35;   // Steel: which harmonics fade first, the high ones below 0 and the low ones above
+        double steelRing = 9.0;
+    };
 
     void prepare (double newRate) noexcept
     {
@@ -73,8 +85,20 @@ public:
 
     // Steel or gut, for the notes from now on. One that is ringing stays as it is.
     void choose (bool steel) noexcept { isSteel = steel; }
-    // How long a note rings, before the string has its say: 9 as a rule, and short while Hold pulses, or there is no pulse in it.
-    void setRing (double seconds) noexcept { ring = seconds; }
+    // From the next block. How a note is plucked is heard from the next note, and the rest at once. isShort: no note rings longer
+    // than 1.3 s, while Hold pulses, or there is no pulse in it.
+    void set (const Dials& to, bool isShort) noexcept
+    {
+        if (std::abs (to.body - dials.body) > 1e-9)
+            for (auto& w : wires)
+                w.bodyAt = 0.0;   // worked out again
+        dials = to;
+        if (isShort)
+        {
+            dials.gutRing = std::min (1.3, dials.gutRing);
+            dials.steelRing = std::min (1.3, dials.steelRing);
+        }
+    }
 
     // A note takes the next wire, so the ones before it ring on. If that wire is still ringing it is stopped first, in 3 ms.
     void strike (int midi, double force) noexcept
@@ -110,13 +134,24 @@ public:
 private:
     static constexpr std::size_t size = 1024, top = 320, wireCount = 4;
     static constexpr double pi = std::numbers::pi, tau = 2.0 * std::numbers::pi;
-    static constexpr double lean = 0.35, vibrato = 0.25, stopSeconds = 0.35, steelPlace = 0.2;
+    static constexpr double gutLean = 0.35, vibrato = 0.25, stopSeconds = 0.35, scrapePlace = 0.2;
     static constexpr std::uint32_t firstSeed = 2300221244u;   // where the sketch's chances have got to once it has warmed up
     // Gut: how each harmonic dies, h times the note: a steady loss into the box, air (the square root of h), and loss inside the string
     // itself (h cubed), which is small until it is suddenly everything.
     static constexpr double gutSteady = 1.0, gutAir = 0.27, gutInside = 0.001, gutPlace = 0.2, gutSoft = 1000.0, gutHard = 3600.0, gutScrape = 0.3, gutPull = 0.006;
     // A second set of the same harmonics, a little sharp: a string moves two ways at once, and that is why a real one shimmers.
     static constexpr double twinCents = 0.4, twinPart = 0.1;
+    // How many dB a dial takes off or adds at 0, 25, 50, 75 and 100% of its travel, so that turning it changes the sound and not the
+    // volume. The sketch's, measured there.
+    using Trim = std::array<double, 5>;
+    static constexpr Trim fingerTrim { 1.21, 0.32, 0.0, -0.16, -0.1 }, bodyTrim { 0.75, 0.39, 0.0, -1.88, -3.43 }, placeTrim { -1.06, -0.15, 0.24, 0.3, 0.58 };
+    static double trimAt (const Trim& trim, double x) noexcept
+    {
+        const auto at = std::clamp (4.0 * x, 0.0, 3.9999);
+        const auto i = static_cast<std::size_t> (at);
+        return trim[i] + (trim[i + 1] - trim[i]) * (at - static_cast<double> (i));
+    }
+    static double placeAt (double place) noexcept { return trimAt (placeTrim, (place - 0.04) / 0.46); }
     struct Bump
     {
         double hz, wide, much;
@@ -203,7 +238,7 @@ private:
     void pluckSteel (Wire& w, double force, double pick) noexcept
     {
         constexpr auto half = static_cast<double> (size) / 2.0;
-        const auto corner = std::max (8.0, steelPlace * half), high = 0.42 * force * (1.0 - 0.45 * pick);
+        const auto corner = std::max (8.0, dials.place * half), high = 0.42 * force * (1.0 - 0.45 * pick);
         const auto begin = static_cast<long> (std::ceil (w.at));
         for (std::size_t i = 0; i < size; ++i)
         {
@@ -221,8 +256,9 @@ private:
     {
         const auto count = highest (w.hz);
         const auto begin = static_cast<long> (std::ceil (w.at));
-        const auto where = std::max (0.04, gutPlace + 0.05 * (chance() - 0.5));
-        const auto edge = gutSoft * std::pow (gutHard / gutSoft, force) * (0.92 + 0.16 * chance());
+        const auto finger = dials.finger - 0.5, level = std::pow (10.0, (trimAt (fingerTrim, dials.finger) + trimAt (bodyTrim, dials.body)) / 20.0);
+        const auto where = std::max (0.04, gutPlace * std::pow (2.0, -1.6 * finger) + 0.05 * (chance() - 0.5));
+        const auto edge = gutSoft * std::pow (2.0, 5.0 * finger) * std::pow (gutHard / gutSoft, force) * (0.92 + 0.16 * chance());
         xr.fill (0.0);
         xi.fill (0.0);
         auto sum = 1e-9;
@@ -233,20 +269,21 @@ private:
             sum += much * much;
         }
         fft (true);
-        const auto high = 0.3 * (0.25 + 0.75 * force) * (0.95 + 0.1 * chance()) / std::sqrt (sum);
+        const auto high = 0.3 * level * (0.25 + 0.75 * force) * (0.95 + 0.1 * chance()) / std::sqrt (sum);
         for (std::size_t i = 0; i < size; ++i)
             w.fresh[place (begin + static_cast<long> (i))] += high * xr[i];
         w.isTouched = true;
         w.scrapeFor = w.scrape = static_cast<int> (std::floor (rate * (0.003 + 0.006 * force) + 0.5));
-        w.scrapeGain = gutScrape * force * 0.5;
+        w.scrapeGain = gutScrape * std::pow (2.0, 3.2 * finger) * level * force * 0.5;
         w.pull = gutPull * force;
         for (auto& m : box)
-            m.coming += m.much * (0.1 + 0.9 * force) * (0.85 + 0.3 * chance());
+            m.coming += 2.0 * dials.body * level * m.much * (0.1 + 0.9 * force) * (0.85 + 0.3 * chance());
     }
 
     // How long a note takes to fall 60 dB. Gut is short to begin with, so past 5 s it reaches further.
     double ringOf (const Wire& w) const noexcept
     {
+        const auto ring = w.steel ? dials.steelRing : dials.gutRing;
         return std::max (0.05, ring) * (w.steel ? 1.0 : 0.42 * std::pow (147.0 / w.hz, 0.35) * std::pow (std::max (1.0, ring / 5.0), 0.65));
     }
 
@@ -307,12 +344,20 @@ private:
             return;
 
         const auto base = 6.91 * dt / ringOf (w), apart = std::pow (2.0, twinCents / 1200.0) - 1.0;
-        const auto steelTop = 6.0 * lean * std::pow (w.hz / 1500.0, 1.3);
+        const auto steelTop = 6.0 * std::max (0.0, -dials.lean) * std::pow (w.hz / 1500.0, 1.3), low = w.steel ? std::max (0.0, dials.lean) : 0.0;
+        auto climbing = 0.0;   // leaning up, what a low harmonic loses goes to the next one above, so the note climbs instead of only fading
         for (std::size_t k = 1; k <= count; ++k)
         {
             const auto h = static_cast<double> (k);
-            auto gain = w.steel ? std::exp (-base * (1.0 + steelTop * std::pow (h, 1.3)))
-                                : std::exp (-base * (gutSteady + gutAir * std::sqrt (h) + gutInside * (0.3 + 2.0 * lean) * h * h * h));
+            auto gain = w.steel ? std::exp (-base * (1.0 + steelTop * std::pow (h, 1.3) + 9.0 * low * std::min (1.0, h / 2.5) / (1.0 + std::pow (h / 7.0, 3.0))))
+                                : std::exp (-base * (gutSteady + gutAir * std::sqrt (h) + gutInside * (0.3 + 2.0 * gutLean) * h * h * h));
+            if (low > 0.0)
+            {
+                const auto has = std::sqrt (w.re[k] * w.re[k] + w.im[k] * w.im[k]) + 1e-12, power = has * has;
+                const auto grown = std::sqrt (power * gain * gain + climbing) / has;
+                climbing = 0.94 * low * std::max (0.0, (power + climbing) * (1.0 - gain * gain));
+                gain = std::min (grown, 1e6);
+            }
             const auto now = std::sqrt (w.re[k] * w.re[k] + w.im[k] * w.im[k]) * gain, most = 0.42 / std::sqrt (h);
             if (now > most)
                 gain *= (most + (now - most) * 0.5) / now;   // one that is fed all the time stops here
@@ -347,13 +392,14 @@ private:
             if (std::abs (w.hz / (w.bodyAt > 0.0 ? w.bodyAt : 1.0) - 1.0) > 0.002)
             {
                 w.bodyAt = w.hz;
+                const auto much = 2.0 * dials.body;
                 for (std::size_t k = 1; k <= count; ++k)
                 {
-                    auto g = 0.6;
+                    auto g = 0.6 + 0.5 * std::max (0.0, 1.0 - much);
                     for (const auto& bump : body)
                     {
                         const auto x = (static_cast<double> (k) * w.hz - bump.hz) / bump.wide;
-                        g += bump.much / (1.0 + x * x);
+                        g += much * bump.much / (1.0 + x * x);
                     }
                     w.body[k] = g;
                 }
@@ -439,7 +485,7 @@ private:
         if (w.waits && ! stopping)
         {
             if (w.steel)
-                pluckSteel (w, 0.25 + 0.75 * w.nextForce, 0.05 + 0.1 * w.nextForce);
+                pluckSteel (w, (0.25 + 0.75 * w.nextForce) * std::pow (10.0, (placeAt (dials.place) - placeAt (Dials {}.place)) / 20.0), 0.05 + 0.1 * w.nextForce);
             else
                 pluckGut (w, w.nextForce);
             own = own * 1664525u + 1013904223u;   // its own chance, so it doesn't use up the plucks'
@@ -468,7 +514,7 @@ private:
             {
                 const auto still = static_cast<double> (w.scrape--) / w.scrapeFor;
                 if (chance() < 2600.0 / rate)
-                    tick (w, w.scrapeGain * still * (chance() - 0.5), steelPlace + slip, wide);
+                    tick (w, w.scrapeGain * still * (chance() - 0.5), (w.steel ? dials.place : scrapePlace) + slip, wide);
             }
             const auto cell = static_cast<std::size_t> (w.at);
             const auto f = w.at - static_cast<double> (cell), across = (w.pass + w.at / steps) / w.passes;
@@ -540,7 +586,8 @@ private:
         }
     }
 
-    double rate = 48000.0, ring = 9.0, hushing = 0.0;
+    double rate = 48000.0, hushing = 0.0;
+    Dials dials;
     std::array<Wire, wireCount> wires {};
     std::array<Metal, boxes.size()> box {};
     std::array<double, size / 2> cosines {}, sines {};

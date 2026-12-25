@@ -394,6 +394,57 @@ TEST_CASE ("The voices' pads move the switch, and all five sound", "[capsule]")
     CHECK (std::lround (rig.state (atVoice)) == 2);
 }
 
+TEST_CASE ("Each voice has three dials: each changes its sound, and no other voice's", "[capsule]")
+{
+    const std::array<std::array<const params::FloatParameter*, 3>, 5> dials { {
+        { &capsule::param::gutFinger, &capsule::param::gutBody, &capsule::param::gutRing },
+        { &capsule::param::steelPlace, &capsule::param::steelLean, &capsule::param::steelRing },
+        { &capsule::param::windBreath, &capsule::param::windAir, &capsule::param::windVibrato },
+        { &capsule::param::tineVoicing, &capsule::param::tineDistance, &capsule::param::tineBell },
+        { &capsule::param::stringVoicing, &capsule::param::stringDistance, &capsule::param::stringRing },
+    } };
+    const auto heard = [] (std::size_t voice, const Values& turned) {
+        Rig rig;
+        rig.values = turned;
+        rig.values["sound"] = static_cast<float> (voice);
+        rig.values["delay"] = rig.values["reverb"] = 0.0f;
+        rig.play (0.05);
+        rig.press ("play_1");
+        return rig.play (4.0);
+    };
+    const auto apart = [] (const std::vector<float>& a, const std::vector<float>& b) {
+        auto between = 0.0, all = 0.0;
+        for (std::size_t i = 0; i < a.size(); ++i)
+        {
+            between += static_cast<double> ((a[i] - b[i]) * (a[i] - b[i]));
+            all += static_cast<double> (a[i] * a[i]);
+        }
+        return std::sqrt (between / all);
+    };
+    for (std::size_t voice = 0; voice < dials.size(); ++voice)
+    {
+        const auto plain = heard (voice, {});
+        for (std::size_t knob = 0; knob < 3; ++knob)
+        {
+            const auto* dial = dials[voice][knob];
+            CHECK (std::string (capsule::Capsule::midiShared[knob][voice]) == dial->id);   // one CC, in the order of the voices
+            for (const auto end : { dial->minimum, dial->maximum })
+            {
+                INFO (dial->id << " at " << end);
+                const auto turned = heard (voice, { { dial->id, end } });
+                CHECK (loudest (turned) > 0.02f);
+                CHECK (apart (plain, turned) > 0.02);
+            }
+        }
+        Values others;
+        for (std::size_t other = 0; other < dials.size(); ++other)
+            if (other != voice)
+                for (const auto* dial : dials[other])
+                    others[dial->id] = dial->maximum;
+        CHECK (heard (voice, others) == plain);
+    }
+}
+
 TEST_CASE ("A project opens with its melody, and silent", "[capsule]")
 {
     Rig a (3u);

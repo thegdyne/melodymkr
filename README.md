@@ -32,6 +32,7 @@ It takes its tempo from the project, and plays whether or not the project is pla
 4. Slide **Mood**: the same melody in a brighter or a darker scale.
 5. Hold **Hold** to pulse the note it is on.
 6. Press **End** to take it home.
+7. Pick an **Instrument**, and turn its three dials. Each voice has its own three and keeps them. Double-click one to put it back.
 
 With the plugin's window in front: 1, 2, 3, D, H, E, and up and down for Mood. Every control has a MIDI CC
 ([docs/CONTROLS.md](docs/CONTROLS.md)), on any channel.

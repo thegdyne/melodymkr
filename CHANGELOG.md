@@ -9,5 +9,7 @@ Not released yet. The melody maker and all five of its voices.
 - **Dice** throws a new question and its answer, in another key. **Hold** pulses the note it is on. **End** takes it home.
 - **Mood:** four scales, on a slider and on pads.
 - **Five voices:** Gut and Steel are plucked, Wind is a duduk, Tine is an electric piano and String the same pickup on a string.
+- **Three dials for each voice:** Finger, Body and Ring on Gut. Place, Lean and Ring on Steel. Breath, Air and Vibrato on Wind. Voicing,
+  Distance and Bell on Tine. Voicing, Distance and Ring on String. One set of three knobs on a controller (CC 26 to 28) moves those of the voice that is on.
 - **A delay and a room** that the melody and the sound coming in share, with Size.
 - A project opens with the melody it was saved with.

@@ -10,10 +10,11 @@
 #include <cmath>
 #include <bit>
 #include <cstddef>
+#include <numbers>
 #include <vector>
 
 // Wind: a duduk, put together from the library's parts, a mouth, a reed and a tube. Wind, sketch 8 (handoff/sketch.html), at the settings
-// MelodyMKR plays it with. It has one breath, so one note at a time. Its numbers are from Maugeais and Dalmont, What makes the duduk
+// MelodyMKR plays it with, but for the three dials it has on the panel. It has one breath, so one note at a time. Its numbers are from Maugeais and Dalmont, What makes the duduk
 // special (Acta Acustica 2024), and how it sounds outside was held against recordings by juskiddink (freesound.org 180004 and 184267,
 // CC BY 4.0): only measurements of them are used, never the sound.
 namespace capsule
@@ -23,6 +24,14 @@ class Wind
 public:
     static constexpr std::size_t blockSize = 128;
     using Block = std::array<double, blockSize>;
+
+    // What is on the panel. They start where it was liked by ear.
+    struct Dials
+    {
+        double breath = 0.55, air = 0.3, vibrato = 0.5;
+    };
+    // At once, in a note that is sounding too.
+    void set (const Dials& to) noexcept { dials = to; }
 
     // Makes room, so not from the audio thread.
     void prepare (double newRate)
@@ -42,7 +51,7 @@ public:
                 walls.steps[side][k] = static_cast<std::size_t> (std::floor (echoes[side][k].ms * rate / 1000.0 + 0.5));
         walls.line.assign (std::bit_ceil (static_cast<std::size_t> (0.043 * rate)), 0.0);
         picked = 0;
-        hand = 0.55;
+        accent = since = swayed = 0.0;
         isBlowing = wasBlowing = isTongued = false;
     }
 
@@ -54,7 +63,7 @@ public:
         while (midi > 79)
             midi -= 12;
         wanted = midi;
-        hand = 0.44 + 0.2 * force;
+        accent = 0.2 * force - 0.11;   // an ordinary note is as strong as Breath says
         isBlowing = true;
         isTongued = isTongued || tongue;
     }
@@ -62,7 +71,9 @@ public:
 
     void process (Block& left, Block& right) noexcept
     {
-        constexpr auto waver = 0.5, air = 0.3, near = 0.99;
+        constexpr auto near = 0.99;
+        const auto waver = dials.vibrato;
+        const auto air = dials.air <= 0.3 ? dials.air : 0.3 + airReach * (dials.air - 0.3);   // or it would hardly be heard on quick notes
         const auto seconds = static_cast<double> (blockSize) / rate;
         if (isBlowing && (isTongued || ! wasBlowing))
             touch();
@@ -88,7 +99,8 @@ public:
         movement.note (seconds, picked, flows, ! breath.taking() || ! breath.breathing() || breath.intakeTime() > 0.02);
         movement.run (seconds, { picked, flows, 2.0 * waver, 2.0 + 2.5 * waver, true }, chance);
         rumination::Breath::Aim aim;
-        aim.hand = hand;
+        aim.hand = std::clamp (dials.breath + accent, 0.0, 1.0);
+        aim.slow = 0.12 * std::max (0.0, dials.air - 0.35);
         aim.lean = movement.lean();
         aim.drift = movement.drift();
         aim.shift = movement.shift();
@@ -99,11 +111,12 @@ public:
         breath.aim (seconds, aim);
 
         const auto midi = movement.midi();
+        const auto bends = sway (seconds, midi, flows);
         const auto hz = 440.0 * std::pow (2.0, (midi - 69) / 12.0), noteSize = hz / 293.665;
         reed.run (seconds, { noteSize, flows, breath.pushed (1.0), movement.held(), tube.ringing() }, chance);
-        tube.to (tuneAt (midi, breath.asked() > 0.0 ? breath.asked() : breath.mouth()) / hz * std::pow (2.0, -movement.cents() / 1200.0), movement.jumps());
+        tube.to (tuneAt (midi, breath.asked() > 0.0 ? breath.asked() : breath.mouth()) / hz * std::pow (2.0, -(movement.cents() + bends) / 1200.0), movement.jumps());
         tube.run (noteSize, reed.scaled (noteSize), reed.slipping());
-        outside.run (rate * rumination::fastSteps, midi, movement.tone(), breath.mouth(), reed);
+        outside.run (rate * rumination::fastSteps, midi, movement.tone() + swayed, breath.mouth(), reed);
         noise.run ({ air, 0.15, flows, breath.sucks(), breath.lungs(), breath.tone() });
 
         for (std::size_t i = 0; i < blockSize; ++i)
@@ -242,6 +255,20 @@ private:
         double left = 0.0, right = 0.0;
     };
 
+    // A player's vibrato waits until a note is held, so on a quick tune there is none to hear. Past the middle, Vibrato brings one that comes
+    // in at once, in cents. The tone follows the pitch, as late as the tube does: when they move apart it sounds like a machine.
+    double sway (double seconds, int midi, bool flows) noexcept
+    {
+        if (midi != swaying || ! flows)
+            since = 0.0;
+        swaying = midi;
+        since += seconds;
+        const auto grown = std::clamp ((since - 0.04) / 0.12, 0.0, 1.0);
+        const auto to = swayCents * std::max (0.0, 2.0 * dials.vibrato - 1.0) * grown * std::sin (2.0 * std::numbers::pi * 5.6 * std::max (0.0, since - 0.04));
+        swayed += (to - swayed) * (1.0 - std::exp (-seconds / 0.016));
+        return to;
+    }
+
     void touch() noexcept
     {
         reed.tap (breath.blows(), luck);
@@ -253,7 +280,10 @@ private:
         return a <= 0.7 ? x : std::copysign (0.7 + 0.28 * std::tanh ((a - 0.7) / 0.28), x);
     }
 
-    double rate = 48000.0, hand = 0.55;
+    static constexpr double airReach = 5.0, swayCents = 35.0;   // by ear
+    double rate = 48000.0, accent = 0.0, since = 0.0, swayed = 0.0;
+    int swaying = 0;
+    Dials dials;
     rumination::Chance chance { 20261225u }, luck { 1225u };
     rumination::Breath breath;
     rumination::Reed reed;

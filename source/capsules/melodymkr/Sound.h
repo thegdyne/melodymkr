@@ -18,6 +18,10 @@ struct Mix
 {
     double levelDb = 0.0;
     double delay = 0.35, reverb = 0.5, size = 0.5;   // 0 to 1
+    // Three dials for each voice. The deep note goes with the voice it plays with.
+    Strings::Dials strings {};
+    Wind::Dials wind {};
+    Tine::Dials tine {}, string {};
 };
 
 class Sound
@@ -45,7 +49,10 @@ public:
             obey (d);
         const auto isHeld = player.shown().hold != 0;
         for (auto& s : strings)
-            s.setRing (isHeld ? 1.3 : 9.0);
+            s.set (mix.strings, isHeld);
+        for (auto& t : tines)
+            t.set (mix.tine, mix.string);
+        breathed.set (mix.wind);
 
         // Delay and room follow their knobs a little behind.
         const auto wasEcho = echoes, wasRoom = wets;
@@ -69,7 +76,7 @@ public:
         for (std::size_t v = 0; v < voiceCount; ++v)
         {
             auto& b = bands[v];
-            if ((b.rests += static_cast<double> (blockSize) / rate) > 14.0)   // nothing to play: left to rest
+            if ((b.rests += static_cast<double> (blockSize) / rate) > restAfter (b.as, mix))   // nothing to play: left to rest
                 continue;
             sound (v);
             const auto to = loud * std::pow (10.0, trims[b.as] / 20.0);
@@ -126,6 +133,12 @@ private:
     static constexpr double deepRoom = 0.3, voiceRoom = 0.2, voiceDelay = 0.15, echoRoom = 0.35;
     static constexpr int hall = 3;
 
+    // Seconds after its last note that a voice is left to rest: by then it is silent.
+    static double restAfter (std::size_t as, const Mix& mix) noexcept
+    {
+        const auto ring = as == gut ? mix.strings.gutRing : as == steel ? mix.strings.steelRing : as == string ? 9.0 * mix.string.ring : 9.0;
+        return 14.0 + 2.5 * std::max (0.0, ring - 9.0);
+    }
     static constexpr std::size_t tineOf (std::size_t v) noexcept { return v == tine ? 0 : v == string ? 1 : 2; }
     static constexpr std::size_t stringsOf (std::size_t v) noexcept { return v == gut ? 0 : v == steel ? 1 : 2; }
     static constexpr bool isStrings (std::size_t v) noexcept { return v == gut || v == steel || v == lowStrings; }

@@ -60,6 +60,13 @@ public:
         param::mood3.id, param::mood4.id, param::sound1.id, param::sound2.id, param::sound3.id, param::sound4.id, param::sound5.id, param::fine.id
     };
     static constexpr const params::BoolParameter* midiFine = &param::fine;
+    // Three knobs on the controller, for the dials of the voice that is on: in the order of the voices.
+    static constexpr const params::SteppedParameter* midiSelector = &param::sound;
+    static constexpr std::array midiShared {
+        std::array { param::gutFinger.id, param::steelPlace.id, param::windBreath.id, param::tineVoicing.id, param::stringVoicing.id },
+        std::array { param::gutBody.id, param::steelLean.id, param::windAir.id, param::tineDistance.id, param::stringDistance.id },
+        std::array { param::gutRing.id, param::steelRing.id, param::windVibrato.id, param::tineBell.id, param::stringRing.id }
+    };
 
     template <typename Get>
     static Settings read (Get&& get) noexcept
@@ -69,7 +76,15 @@ public:
         const auto part = [&] (const params::FloatParameter& p) { return static_cast<double> (get (p)) / 100.0; };
 
         Settings s;
-        s.mix = { static_cast<double> (get (param::level)), part (param::delay), part (param::reverb), part (param::size) };
+        s.mix.levelDb = static_cast<double> (get (param::level));
+        s.mix.delay = part (param::delay);
+        s.mix.reverb = part (param::reverb);
+        s.mix.size = part (param::size);
+        const auto seconds = [&] (const params::FloatParameter& p) { return static_cast<double> (get (p)); };
+        s.mix.strings = { part (param::gutFinger), part (param::gutBody), seconds (param::gutRing), part (param::steelPlace), part (param::steelLean), seconds (param::steelRing) };
+        s.mix.wind = { part (param::windBreath), part (param::windAir), part (param::windVibrato) };
+        s.mix.tine = { part (param::tineVoicing), part (param::tineDistance), part (param::tineBell), 1.0 };
+        s.mix.string = { part (param::stringVoicing), part (param::stringDistance), 0.0, seconds (param::stringRing) };
         s.inputDb = static_cast<double> (get (param::inputLevel));
         s.inputMuted = isOn (param::inputMute);
         s.scale = scales.size() - 1 - index (param::mood);
