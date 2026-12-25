@@ -282,7 +282,7 @@ TEST_CASE ("Dice gives another melody in another key, and a scale's pad keeps bo
     const auto first = rig.shown ("song");
     rig.press ("roll");
     const auto second = rig.shown ("song");
-    CHECK (first[1] != second[1]);
+    CHECK (std::lround (first[1]) != std::lround (second[1]));
     CHECK (first != second);
     const auto was = rig.saved();
     rig.press ("mood_4");

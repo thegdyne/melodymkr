@@ -195,17 +195,17 @@ private:
     // the bursts of air it lets through. As the lip squeezes, each falls as the note rises.
     struct Outside
     {
-        void run (double fast, double midi, double tone, double mouth, const rumination::Reed& reed) noexcept
+        void run (double fast, double midi, double tone, double mouth, const rumination::Reed& from) noexcept
         {
             const auto falls = [tone] (double by) { return std::pow (10.0, by * tone / 20.0); };
             even = shapeAt (midi, 0) * falls (-0.03);
             level = shapeAt (midi, 2) * falls (-0.025);
             const auto opens = (0.72 + 0.5 * std::min (1.0, mouth)) * std::pow (2.0, -0.017 * tone);
-            edge = rumination::filterAt (std::min (9000.0, shapeAt (midi, 1) * opens * (0.35 + 0.65 * reed.brightness()) * (1.0 + 0.7 * reed.snap())), fast);
+            edge = rumination::filterAt (std::min (9000.0, shapeAt (midi, 1) * opens * (0.35 + 0.65 * from.brightness()) * (1.0 + 0.7 * from.snap())), fast);
             still = rumination::filterAt (60.0, fast);
             top = rumination::filterAt (3000.0, fast);
             low = rumination::filterAt (1300.0, fast);
-            buzz = 0.18 * reed.brightness() * (1.0 + 2.0 * reed.snap()) * (0.35 + 0.9 * std::min (1.0, mouth)) * falls (-0.12);
+            buzz = 0.18 * from.brightness() * (1.0 + 2.0 * from.snap()) * (0.35 + 0.9 * std::min (1.0, mouth)) * falls (-0.12);
         }
         double tick (double heard, double flow, double ringing) noexcept
         {
