@@ -33,6 +33,7 @@ public:
     void prepare (double newRate)
     {
         rate = newRate;
+        stops = 1.0 - std::exp (-1.0 / (0.08 * rate));
         player.prepare (rate);
         for (auto& t : tines)
             t.prepare (rate);
@@ -79,12 +80,12 @@ public:
             if ((b.rests += static_cast<double> (blockSize) / rate) > restAfter (b.as, mix))   // nothing to play: left to rest
                 continue;
             sound (v);
-            const auto to = loud * std::pow (10.0, trims[b.as] / 20.0);
+            const auto to = b.isStopped ? 0.0 : loud * std::pow (10.0, trims[b.as] / 20.0), eases = b.isStopped ? stops : 0.002;
             const auto isLow = v >= lowStrings;
             const auto space = rooms[b.as] * (isLow ? deepRoom : 1.0);
             for (std::size_t i = 0; i < blockSize; ++i)
             {
-                b.gain += (to - b.gain) * 0.002;
+                b.gain += (to - b.gain) * eases;
                 const auto left = madeLeft[i] * b.gain, right = madeRight[i] * b.gain;
                 outLeft[i] += left;
                 outRight[i] += right;
@@ -127,6 +128,7 @@ private:
     {
         double rests = 1e9, gain = 1.0;
         std::size_t as = 0;
+        bool isStopped = false;
     };
     static constexpr std::array<double, padVoices> trims { -7.5, -8.7, -10.0, -11.8, -9.5 };   // dB, so the five are as loud as each other: measured
     static constexpr std::array<double, padVoices> rooms { 0.3, 0.35, 0.45, 0.35, 0.35 };      // how much of the room each has
@@ -159,10 +161,17 @@ private:
     void obey (const Player::Do& d) noexcept
     {
         using What = Player::Do::What;
+        if (d.what == What::stop)
+        {
+            for (auto& band : bands)
+                band.isStopped = true;
+            return;
+        }
         auto& b = bands[d.voice];
         if (d.what == What::strike)
         {
             b.rests = 0.0;
+            b.isStopped = false;
             b.as = d.as;
         }
 
@@ -197,7 +206,7 @@ private:
         return a <= 0.8 ? x : std::copysign (0.8 + 0.18 * std::tanh ((a - 0.8) / 0.18), x);
     }
 
-    double rate = 48000.0;
+    double rate = 48000.0, stops = 0.0003;
     std::array<Tine, 3> tines {};
     std::array<Strings, 3> strings {};
     Wind breathed;

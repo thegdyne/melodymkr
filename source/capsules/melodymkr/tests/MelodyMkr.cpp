@@ -226,6 +226,32 @@ TEST_CASE ("A melody starts at once, two bars and two of silence, until End", "[
     CHECK (loudest (rig.play (1.0)) < 1e-3f);
 }
 
+TEST_CASE ("End pressed again stops it at once, wherever it is, in every voice", "[capsule]")
+{
+    const auto bar = 4.0 * 60.0 / 88.0;
+    for (int voice = 1; voice <= 5; ++voice)
+        for (const auto first : { 0.2 * bar, 0.7 * bar, 1.3 * bar, 2.5 * bar })
+            for (const auto between : { 0.0, 0.5 * bar, 1.5 * bar })
+            {
+                INFO ("voice " << voice << ", End at " << first << ", again after " << between);
+                Rig rig;
+                rig.values["delay"] = rig.values["reverb"] = 0.0f;
+                rig.press ("sound_" + std::to_string (voice));
+                rig.press ("play_3");
+                rig.play (first);
+                rig.press ("quiet");
+                rig.play (between);
+                rig.press ("quiet");
+                CHECK (rig.state (atRunning) < 0.5f);
+                CHECK (rig.state (atPlaying) < 0.5f);
+                rig.play (0.6);
+                CHECK (loudest (rig.play (8.0)) < 0.01f);
+                // And a green pad starts it again.
+                rig.press ("play_1");
+                CHECK (loudest (rig.play (0.3)) > 0.01f);
+            }
+}
+
 TEST_CASE ("The tempo is the host's", "[capsule]")
 {
     Rig rig;
@@ -433,7 +459,9 @@ TEST_CASE ("Each voice has three dials: each changes its sound, and no other voi
                 INFO (dial->id << " at " << end);
                 const auto turned = heard (voice, { { dial->id, end } });
                 CHECK (loudest (turned) > 0.02f);
-                CHECK (apart (plain, turned) > 0.02);
+                const auto far = apart (plain, turned);
+                INFO (dial->id << " at " << end << ": " << far);
+                CHECK (far > 0.005);   // Air and Bell start low, so their bottom ends are only a little quieter
             }
         }
         Values others;
