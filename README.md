@@ -3,7 +3,7 @@
 A melody maker you play from pads, by Rumination Lab. It makes a question and its answer, plays them for two bars, leaves two bars
 of silence, and goes round until you end it. It has its own voices, delay and room, and a voice coming in shares them.
 
-Not released yet: this is the first stage, with two of its five voices (Tine and String).
+Five voices: Gut, Steel, Wind, Tine and String. Not released yet.
 
 ## Build it on a Mac
 

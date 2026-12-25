@@ -273,18 +273,52 @@ TEST_CASE ("Dice gives another melody in another key, and a scale's pad keeps bo
     CHECK (rig.shown ("song")[2] == 0.0f);
 }
 
-TEST_CASE ("The voices' pads move the switch, and the ones not in yet leave it", "[capsule]")
+TEST_CASE ("The voices sound as the sketch's do", "[capsule][sketch]")
+{
+    const auto song = capsule::hooks::songOf (5);
+    for (std::size_t voice = 0; voice < takes::loudness.size(); ++voice)
+    {
+        const auto sound = std::make_unique<capsule::Sound>();
+        sound->prepare (44100.0);
+        for (std::size_t i = 0; i < song.tunes.size(); ++i)
+            sound->player.setTune (i, capsule::Laid::of (song.tunes[i], 9, 2, 1));
+        capsule::Player::Pads pads;
+        pads.voice = voice;
+        const capsule::Sound::Block none {};
+        capsule::Sound::Block left {}, right {};
+        auto block = 0;
+        for (const auto wanted : takes::loudness[voice])
+        {
+            auto sum = 0.0;
+            for (int i = 0; i < takes::loudBlocks; ++i, ++block)
+            {
+                pads.pressed = block == 20 ? 0 : block == 2600 ? 2 : block == 4300 ? capsule::Player::endPad : capsule::Player::none;
+                pads.hold = block > 3000 && block < 3400;
+                sound->process (none, none, left, right, pads, { 0.0, 0.0, 0.0, 0.5 });
+                for (std::size_t k = 0; k < left.size(); ++k)
+                    sum += left[k] * left[k] + right[k] * right[k];
+            }
+            const auto heard = std::sqrt (sum / (2.0 * takes::loudBlocks * static_cast<double> (left.size())));
+            INFO ("voice " << voice << ", block " << block);
+            CHECK (std::abs (heard - wanted) < 0.02 * wanted + 1e-4);
+        }
+    }
+}
+
+TEST_CASE ("The voices' pads move the switch, and all five sound", "[capsule]")
 {
     Rig rig;
-    rig.press ("sound_5");
-    CHECK (rig.values["sound"] == 4.0f);
-    CHECK (rig.state (atVoice) == 4.0f);
-    rig.press ("sound_1");
-    CHECK (rig.values["sound"] == 4.0f);
+    rig.press ("play_3");
+    for (int i = 0; i < 5; ++i)
+    {
+        rig.press ("sound_" + std::to_string (i + 1));
+        CHECK (std::lround (rig.values["sound"]) == i);
+        CHECK (std::lround (rig.state (atVoice)) == i);
+        CHECK (loudest (rig.play (1.0)) > 0.02f);
+    }
     rig.values["sound"] = 2.0f;
     rig.play (0.1);
-    CHECK (rig.values["sound"] == 4.0f);
-    CHECK (rig.state (atVoice) == 4.0f);
+    CHECK (std::lround (rig.state (atVoice)) == 2);
 }
 
 TEST_CASE ("A project opens with its melody, and silent", "[capsule]")

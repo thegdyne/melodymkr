@@ -46,7 +46,7 @@ It is 128 samples late, and works in blocks of 128 whatever the host's are.
 
 ## Not in yet
 
-Gut, Steel and Wind: choosing one leaves the voice as it was. The Launchpad's lights.
+The Launchpad's lights.
 
 ## MIDI control
 

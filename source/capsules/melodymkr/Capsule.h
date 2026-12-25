@@ -15,7 +15,7 @@
 #include <vector>
 
 // MelodyMKR: a melody maker played from pads, with its own voices, delay and room. What comes in goes through it, so a voice and
-// the riff share the delay and the room. Hooks.h makes the melodies, Player.h plays them, Tine.h sounds them and Sound.h mixes.
+// the riff share the delay and the room. Hooks.h makes the melodies, Player.h plays them, Strings.h, Wind.h and Tine.h sound them and Sound.h mixes.
 // The page is ui/index.html, the sketch it came from handoff/sketch.html (Undersong, sketch 30).
 //
 // Everything is done here, so the pads work from a controller with the window closed.
@@ -103,7 +103,7 @@ public:
         // A pad held down now isn't a press, so opening a project starts nothing.
         was = settings;
         scale = settings.scale;
-        voice = Sound::hasSound (settings.voice) ? settings.voice : static_cast<std::size_t> (tine);
+        voice = settings.voice;
         pressed = Player::none;
         settling = 0;
         moveScale = moveVoice = false;
@@ -224,15 +224,6 @@ private:
         }
     }
 
-    // Gut, Steel and Wind have no sound yet (Sound.h), so choosing one leaves the voice, and the switch, where they were.
-    void choose (std::size_t wanted) noexcept
-    {
-        if (Sound::hasSound (wanted))
-            voice = wanted;
-        else
-            moveVoice = true;
-    }
-
     void press (const Settings& now, int samples) noexcept
     {
         const auto isPressed = [] (bool is, bool before) { return is && ! before; };
@@ -244,7 +235,7 @@ private:
         else if (settling > 0 && (settling -= samples) <= 0)
             newScale = now.scale;
         if (now.voice != was.voice)
-            choose (now.voice);
+            voice = now.voice;
         for (std::size_t i = 0; i < scalePads.size(); ++i)
             if (isPressed (now.scales[i], was.scales[i]))
             {
@@ -255,7 +246,7 @@ private:
         for (std::size_t i = 0; i < padVoices; ++i)
             if (isPressed (now.voices[i], was.voices[i]))
             {
-                choose (i);
+                voice = i;
                 moveVoice = true;
             }
         const auto isDice = isPressed (now.dice, was.dice);

@@ -3,7 +3,9 @@
 #include "../../library/rumination-lab/sound/Echo.h"
 #include "../../library/rumination-lab/sound/Reverb.h"
 #include "Player.h"
+#include "Strings.h"
 #include "Tine.h"
+#include "Wind.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -21,7 +23,6 @@ struct Mix
 class Sound
 {
 public:
-    static constexpr bool hasSound (std::size_t v) noexcept { return v == tine || v == string || v == lowTines; }
     static constexpr std::size_t blockSize = Player::blockSize;
     using Block = std::array<double, blockSize>;
 
@@ -31,6 +32,9 @@ public:
         player.prepare (rate);
         for (auto& t : tines)
             t.prepare (rate);
+        for (auto& s : strings)
+            s.prepare (rate);
+        breathed.prepare (rate);
         echo.prepare (rate);
         room.prepare (rate);
     }
@@ -39,6 +43,9 @@ public:
     {
         for (const auto& d : player.run (pads))
             obey (d);
+        const auto isHeld = player.shown().hold != 0;
+        for (auto& s : strings)
+            s.setRing (isHeld ? 1.3 : 9.0);
 
         // Delay and room follow their knobs a little behind.
         const auto wasEcho = echoes, wasRoom = wets;
@@ -62,24 +69,24 @@ public:
         for (std::size_t v = 0; v < voiceCount; ++v)
         {
             auto& b = bands[v];
-            if (! hasSound (v) || (b.rests += static_cast<double> (blockSize) / rate) > 14.0)   // nothing to play: left to rest
+            if ((b.rests += static_cast<double> (blockSize) / rate) > 14.0)   // nothing to play: left to rest
                 continue;
-            tines[tineOf (v)].process (made);
+            sound (v);
             const auto to = b.isGone ? 0.0 : loud * std::pow (10.0, trims[b.as] / 20.0);
             const auto isLow = v >= lowStrings;
             const auto space = rooms[b.as] * (isLow ? deepRoom : 1.0);
             for (std::size_t i = 0; i < blockSize; ++i)
             {
                 b.gain += (to - b.gain) * 0.002;
-                const auto y = made[i] * b.gain;
-                outLeft[i] += y;
-                outRight[i] += y;
-                toRoom[0][i] += space * y;
-                toRoom[1][i] += space * y;
+                const auto left = madeLeft[i] * b.gain, right = madeRight[i] * b.gain;
+                outLeft[i] += left;
+                outRight[i] += right;
+                toRoom[0][i] += space * left;
+                toRoom[1][i] += space * right;
                 if (! isLow)   // no delay on the deep note, or the low end would be mud
                 {
-                    toEcho[0][i] += y;
-                    toEcho[1][i] += y;
+                    toEcho[0][i] += left;
+                    toEcho[1][i] += right;
                 }
             }
         }
@@ -120,36 +127,60 @@ private:
     static constexpr double deepRoom = 0.3, voiceRoom = 0.2, voiceDelay = 0.15, echoRoom = 0.35;
     static constexpr int hall = 3;
 
-    // Gut, Steel and Wind come in stage B (docs/SPEC.md).
     static constexpr std::size_t tineOf (std::size_t v) noexcept { return v == tine ? 0 : v == string ? 1 : 2; }
+    static constexpr std::size_t stringsOf (std::size_t v) noexcept { return v == gut ? 0 : v == steel ? 1 : 2; }
+    static constexpr bool isStrings (std::size_t v) noexcept { return v == gut || v == steel || v == lowStrings; }
+
+    void sound (std::size_t v) noexcept
+    {
+        if (isStrings (v))
+            strings[stringsOf (v)].process (madeLeft, madeRight);
+        else if (v == wind)
+            breathed.process (madeLeft, madeRight);
+        else
+        {
+            tines[tineOf (v)].process (madeLeft);
+            madeRight = madeLeft;
+        }
+    }
 
     void obey (const Player::Do& d) noexcept
     {
         using What = Player::Do::What;
         auto& b = bands[d.voice];
-        const auto sounds = hasSound (d.voice);
-        switch (d.what)
+        if (d.what == What::strike)
         {
-            case What::strike:
-                b.rests = 0.0;
-                b.isGone = false;
-                b.as = d.as;
-                if (sounds)
-                    tines[tineOf (d.voice)].strike (d.slot, d.midi, d.force, d.as == string);
-                break;
-            case What::release:
-                if (sounds)
-                    tines[tineOf (d.voice)].release (d.slot);
-                break;
-            case What::gone:
-                b.isGone = true;
-                [[fallthrough]];
-            case What::hush:
-            case What::releaseAll:
-                if (sounds)
-                    tines[tineOf (d.voice)].releaseAll();
-                break;
+            b.rests = 0.0;
+            b.isGone = false;
+            b.as = d.as;
         }
+        else if (d.what == What::gone)
+            b.isGone = true;
+
+        if (isStrings (d.voice))
+        {
+            auto& s = strings[stringsOf (d.voice)];
+            if (d.what == What::strike)
+            {
+                s.choose (d.as == steel);
+                s.strike (d.midi, d.force);
+            }
+            else if (d.what == What::hush)
+                s.hush();
+        }
+        else if (d.voice == wind)
+        {
+            if (d.what == What::strike)
+                breathed.strike (d.midi, d.force, d.tongue);
+            else
+                breathed.release();
+        }
+        else if (d.what == What::strike)
+            tines[tineOf (d.voice)].strike (d.slot, d.midi, d.force, d.as == string);
+        else if (d.what == What::release)
+            tines[tineOf (d.voice)].release (d.slot);
+        else
+            tines[tineOf (d.voice)].releaseAll();
     }
     static double ceiling (double x) noexcept
     {
@@ -159,10 +190,12 @@ private:
 
     double rate = 48000.0;
     std::array<Tine, 3> tines {};
+    std::array<Strings, 3> strings {};
+    Wind breathed;
     std::array<Band, voiceCount> bands {};
     rumination::Echo echo;
     rumination::Reverb room;
-    Tine::Block made {};
+    Block madeLeft {}, madeRight {};
     std::array<Block, 2> toEcho {}, toRoom {};
     double echoes = 0.0, wets = 0.0, wide = 0.5, speaks = 0.0;
 };

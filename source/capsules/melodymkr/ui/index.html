@@ -69,7 +69,7 @@ const c = Lab.controls([
   { id: "delay", name: "Delay", min: 0, max: 1, def: 0.35, unit: "%", cc: 23, help: "Echoes a dotted eighth apart, from side to side, on the riff and a little on the voice. Not on the deep note" },
   { id: "reverb", name: "Reverb", min: 0, max: 1, def: 0.5, unit: "%", cc: 24, help: "The room that the riff and the voice are both in. In the middle it is about what each instrument had before" },
   { id: "size", name: "Size", min: 0, max: 1, def: 0.5, unit: "%", cc: 25, help: "How big the room is, and how long it rings: small and short on the left, big and long on the right. Reverb is how much of it is heard" },
-  { id: "sound", name: "Instrument", labels: SOUNDS, def: 3, cc: 101, help: "Which instrument is heard. It changes at once, in the middle of a tune too. Tine and String are in so far: Gut, Steel and Wind come later" },
+  { id: "sound", name: "Instrument", labels: SOUNDS, def: 3, cc: 101, help: "Which instrument is heard. It changes at once, in the middle of a tune too." },
   ...SOUNDS.map((name, i) => ({ id: "sound_" + (i + 1), name, kind: "trigger", cc: 31 + i, help: "Goes straight to " + name + ". A pad on the Launchpad" })),
   { id: "fine", name: "Fine", kind: "toggle", cc: 99 }
 ]);
