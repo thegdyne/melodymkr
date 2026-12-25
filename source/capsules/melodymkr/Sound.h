@@ -3,7 +3,7 @@
 #include "../../library/rumination-lab/sound/Echo.h"
 #include "../../library/rumination-lab/sound/Reverb.h"
 #include "Player.h"
-#include "Strings.h"
+#include "Plucked.h"
 #include "Tine.h"
 #include "Wind.h"
 #include <algorithm>

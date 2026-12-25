@@ -15,7 +15,7 @@
 #include <vector>
 
 // MelodyMKR: a melody maker played from pads, with its own voices, delay and room. What comes in goes through it, so a voice and
-// the riff share the delay and the room. Hooks.h makes the melodies, Player.h plays them, Strings.h, Wind.h and Tine.h sound them and Sound.h mixes.
+// the riff share the delay and the room. Hooks.h makes the melodies, Player.h plays them, Plucked.h, Wind.h and Tine.h sound them and Sound.h mixes.
 // The page is ui/index.html, the sketch it came from handoff/sketch.html (Undersong, sketch 30).
 //
 // Everything is done here, so the pads work from a controller with the window closed.

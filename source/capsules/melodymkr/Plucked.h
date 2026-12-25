@@ -7,6 +7,8 @@
 #include <cstdint>
 #include <numbers>
 
+// Not called Strings.h: a Mac takes that for the system's own strings.h, and nothing builds.
+//
 // Gut and Steel: plucked strings. Fence Wire, sketch 15 (handoff/sketch.html), at the settings MelodyMKR plays it with, but for
 // the three dials each has on the panel.
 //
