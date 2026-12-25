@@ -1,8 +1,8 @@
-==> melodymkr 1168288, 25 Dec 20:55
-Previous HEAD position was 2f8b9b4 Gut, Steel and Wind: all five of the sketch's voices [skip ci]
-HEAD is now at 1168288 Dice, scales and voices no longer trigger anything [skip ci]
+==> melodymkr c214b0b, 25 Dec 21:29
+Previous HEAD position was 1168288 Dice, scales and voices no longer trigger anything [skip ci]
+HEAD is now at c214b0b End pressed again stops at once; a MIDI channel of its own, from the starter [skip ci]
 ==> Building the test host
-HEAD is now at c63abe7 Tube: as much memory as the sketch's, so a leap leaves the same wave behind [skip ci]
+HEAD is now at ad93606 MIDI: one channel for the default CCs, or all of them [skip ci]
 -- Configuring juceaide
 -- Building juceaide
 -- Exporting juceaide
@@ -13,7 +13,7 @@ HEAD is now at c63abe7 Tube: as much memory as the sketch's, so a leap leaves th
 -- Build files have been written to: ~/src/open-starter-auto/Builds/play-test
 [0/2] Re-checking globbed directories...
 ninja: no work to do.
-HEAD is now at 1168288 Dice, scales and voices no longer trigger anything [skip ci]
+HEAD is now at c214b0b End pressed again stops at once; a MIDI channel of its own, from the starter [skip ci]
 ==> Building the unit tests
 -- Version: 0.1.0
 -- CMake version: 4.5.1
@@ -36,16 +36,20 @@ HEAD is now at 1168288 Dice, scales and voices no longer trigger anything [skip 
 -- Setting "Always split block" to OFF
 -- Setting "Use JUCE parameter ranges" to OFF
 -- Copy After Build
--- Configuring done (1.6s)
--- Generating done (0.1s)
+-- Configuring done (982.9s)
+-- Generating done (0.2s)
 -- Build files have been written to: ~/src/melodymkr-auto/Builds/local
 [0/2] Re-checking globbed directories...
-[1/47] Generating juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData1.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData2.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData3.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData4.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData5.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData6.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData7.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData8.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData9.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData10.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData11.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData12.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData13.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData14.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData15.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData16.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData17.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData18.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData19.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData20.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData21.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData22.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData23.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData24.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData25.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData26.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData27.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData28.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/CapsulePage.h
-[2/21] Building CXX object CMakeFiles/CapsulePage.dir/juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData1.cpp.o
-[3/21] Building CXX object CMakeFiles/CapsulePage.dir/juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData6.cpp.o
-[4/21] Linking CXX static library libCapsulePage.a
-[5/21] Building CXX object CMakeFiles/Tests.dir/tests/PageFiles.cpp.o
-[6/21] Building CXX object CMakeFiles/Tests.dir/tests/EditorBurst.cpp.o
+[1/63] Generating juce_binarydata_PluginUI/JuceLibraryCode/BinaryData1.cpp, juce_binarydata_PluginUI/JuceLibraryCode/BinaryData2.cpp, juce_binarydata_PluginUI/JuceLibraryCode/BinaryData3.cpp, juce_binarydata_PluginUI/JuceLibraryCode/BinaryData4.cpp, juce_binarydata_PluginUI/JuceLibraryCode/BinaryData5.cpp, juce_binarydata_PluginUI/JuceLibraryCode/BinaryData6.cpp, juce_binarydata_PluginUI/JuceLibraryCode/BinaryData7.cpp, juce_binarydata_PluginUI/JuceLibraryCode/BinaryData8.cpp, juce_binarydata_PluginUI/JuceLibraryCode/BinaryData9.cpp, juce_binarydata_PluginUI/JuceLibraryCode/BinaryData10.cpp, juce_binarydata_PluginUI/JuceLibraryCode/BinaryData11.cpp, juce_binarydata_PluginUI/JuceLibraryCode/BinaryData12.cpp, juce_binarydata_PluginUI/JuceLibraryCode/BinaryData13.cpp, juce_binarydata_PluginUI/JuceLibraryCode/BinaryData14.cpp, juce_binarydata_PluginUI/JuceLibraryCode/PluginUI.h
+[2/51] Building CXX object CMakeFiles/PluginUI.dir/juce_binarydata_PluginUI/JuceLibraryCode/BinaryData6.cpp.o
+[3/51] Building CXX object CMakeFiles/PluginUI.dir/juce_binarydata_PluginUI/JuceLibraryCode/BinaryData1.cpp.o
+[4/51] Linking CXX static library libPluginUI.a
+[5/51] Generating juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData1.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData2.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData3.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData4.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData5.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData6.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData7.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData8.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData9.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData10.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData11.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData12.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData13.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData14.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData15.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData16.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData17.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData18.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData19.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData20.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData21.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData22.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData23.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData24.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData25.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData26.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData27.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData28.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/CapsulePage.h
+[6/25] Building CXX object CMakeFiles/CapsulePage.dir/juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData6.cpp.o
+[7/25] Building CXX object CMakeFiles/CapsulePage.dir/juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData1.cpp.o
+[8/25] Linking CXX static library libCapsulePage.a
+[9/25] Building CXX object CMakeFiles/Tests.dir/tests/PageFiles.cpp.o
+[10/25] Building CXX object CMakeFiles/Tests.dir/tests/EditorBurst.cpp.o
 In file included from ~/src/melodymkr-auto/tests/EditorBurst.cpp:8:
 In file included from ~/src/melodymkr-auto/source/PluginProcessor.h:3:
 In file included from ~/src/melodymkr-auto/source/capsules/melodymkr/Capsule.h:6:
@@ -57,45 +61,7 @@ In file included from ~/src/melodymkr-auto/source/capsules/melodymkr/Sound.h:8:
   259 |     rumination::Reed reed;
       |                      ^
 1 warning generated.
-[7/21] Building CXX object CMakeFiles/Tests.dir/tests/StateData.cpp.o
-In file included from ~/src/melodymkr-auto/tests/StateData.cpp:1:
-In file included from ~/src/melodymkr-auto/source/PluginProcessor.h:3:
-In file included from ~/src/melodymkr-auto/source/capsules/melodymkr/Capsule.h:6:
-In file included from ~/src/melodymkr-auto/source/capsules/melodymkr/Sound.h:8:
-~/src/melodymkr-auto/source/capsules/melodymkr/Wind.h:185:96: warning: declaration shadows a field of 'capsule::Wind' [-Wshadow]
-  185 |         void run (double fast, double midi, double tone, double mouth, const rumination::Reed& reed) noexcept
-      |                                                                                                ^
-~/src/melodymkr-auto/source/capsules/melodymkr/Wind.h:259:22: note: previous declaration is here
-  259 |     rumination::Reed reed;
-      |                      ^
-1 warning generated.
-[8/21] Building CXX object CMakeFiles/Tests.dir/tests/PluginBasics.cpp.o
-In file included from ~/src/melodymkr-auto/tests/PluginBasics.cpp:1:
-In file included from ~/src/melodymkr-auto/tests/helpers/test_helpers.h:2:
-In file included from ~/src/melodymkr-auto/source/PluginProcessor.h:3:
-In file included from ~/src/melodymkr-auto/source/capsules/melodymkr/Capsule.h:6:
-In file included from ~/src/melodymkr-auto/source/capsules/melodymkr/Sound.h:8:
-~/src/melodymkr-auto/source/capsules/melodymkr/Wind.h:185:96: warning: declaration shadows a field of 'capsule::Wind' [-Wshadow]
-  185 |         void run (double fast, double midi, double tone, double mouth, const rumination::Reed& reed) noexcept
-      |                                                                                                ^
-~/src/melodymkr-auto/source/capsules/melodymkr/Wind.h:259:22: note: previous declaration is here
-  259 |     rumination::Reed reed;
-      |                      ^
-1 warning generated.
-[9/21] Building CXX object CMakeFiles/Tests.dir/tests/PluginFoundation.cpp.o
-In file included from ~/src/melodymkr-auto/tests/PluginFoundation.cpp:5:
-In file included from ~/src/melodymkr-auto/tests/helpers/test_helpers.h:2:
-In file included from ~/src/melodymkr-auto/source/PluginProcessor.h:3:
-In file included from ~/src/melodymkr-auto/source/capsules/melodymkr/Capsule.h:6:
-In file included from ~/src/melodymkr-auto/source/capsules/melodymkr/Sound.h:8:
-~/src/melodymkr-auto/source/capsules/melodymkr/Wind.h:185:96: warning: declaration shadows a field of 'capsule::Wind' [-Wshadow]
-  185 |         void run (double fast, double midi, double tone, double mouth, const rumination::Reed& reed) noexcept
-      |                                                                                                ^
-~/src/melodymkr-auto/source/capsules/melodymkr/Wind.h:259:22: note: previous declaration is here
-  259 |     rumination::Reed reed;
-      |                      ^
-1 warning generated.
-[10/21] Building CXX object CMakeFiles/Tests.dir/tests/ArchitectureDocs.cpp.o
+[11/25] Building CXX object CMakeFiles/Tests.dir/tests/ArchitectureDocs.cpp.o
 In file included from ~/src/melodymkr-auto/tests/ArchitectureDocs.cpp:2:
 In file included from ~/src/melodymkr-auto/source/PluginProcessor.h:3:
 In file included from ~/src/melodymkr-auto/source/capsules/melodymkr/Capsule.h:6:
@@ -107,20 +73,7 @@ In file included from ~/src/melodymkr-auto/source/capsules/melodymkr/Sound.h:8:
   259 |     rumination::Reed reed;
       |                      ^
 1 warning generated.
-[11/21] Building CXX object CMakeFiles/Tests.dir/tests/StateAndLatency.cpp.o
-In file included from ~/src/melodymkr-auto/tests/StateAndLatency.cpp:1:
-In file included from ~/src/melodymkr-auto/tests/helpers/test_helpers.h:2:
-In file included from ~/src/melodymkr-auto/source/PluginProcessor.h:3:
-In file included from ~/src/melodymkr-auto/source/capsules/melodymkr/Capsule.h:6:
-In file included from ~/src/melodymkr-auto/source/capsules/melodymkr/Sound.h:8:
-~/src/melodymkr-auto/source/capsules/melodymkr/Wind.h:185:96: warning: declaration shadows a field of 'capsule::Wind' [-Wshadow]
-  185 |         void run (double fast, double midi, double tone, double mouth, const rumination::Reed& reed) noexcept
-      |                                                                                                ^
-~/src/melodymkr-auto/source/capsules/melodymkr/Wind.h:259:22: note: previous declaration is here
-  259 |     rumination::Reed reed;
-      |                      ^
-1 warning generated.
-[12/21] Building CXX object CMakeFiles/Tests.dir/tests/MidiThreads.cpp.o
+[12/25] Building CXX object CMakeFiles/Tests.dir/tests/MidiThreads.cpp.o
 In file included from ~/src/melodymkr-auto/tests/MidiThreads.cpp:7:
 In file included from ~/src/melodymkr-auto/tests/helpers/test_helpers.h:2:
 In file included from ~/src/melodymkr-auto/source/PluginProcessor.h:3:
@@ -133,7 +86,58 @@ In file included from ~/src/melodymkr-auto/source/capsules/melodymkr/Sound.h:8:
   259 |     rumination::Reed reed;
       |                      ^
 1 warning generated.
-[13/21] Building CXX object CMakeFiles/Tests.dir/tests/MidiMap.cpp.o
+[13/25] Building CXX object CMakeFiles/Tests.dir/tests/PluginBasics.cpp.o
+In file included from ~/src/melodymkr-auto/tests/PluginBasics.cpp:1:
+In file included from ~/src/melodymkr-auto/tests/helpers/test_helpers.h:2:
+In file included from ~/src/melodymkr-auto/source/PluginProcessor.h:3:
+In file included from ~/src/melodymkr-auto/source/capsules/melodymkr/Capsule.h:6:
+In file included from ~/src/melodymkr-auto/source/capsules/melodymkr/Sound.h:8:
+~/src/melodymkr-auto/source/capsules/melodymkr/Wind.h:185:96: warning: declaration shadows a field of 'capsule::Wind' [-Wshadow]
+  185 |         void run (double fast, double midi, double tone, double mouth, const rumination::Reed& reed) noexcept
+      |                                                                                                ^
+~/src/melodymkr-auto/source/capsules/melodymkr/Wind.h:259:22: note: previous declaration is here
+  259 |     rumination::Reed reed;
+      |                      ^
+1 warning generated.
+[14/25] Building CXX object CMakeFiles/Tests.dir/tests/PluginFoundation.cpp.o
+In file included from ~/src/melodymkr-auto/tests/PluginFoundation.cpp:5:
+In file included from ~/src/melodymkr-auto/tests/helpers/test_helpers.h:2:
+In file included from ~/src/melodymkr-auto/source/PluginProcessor.h:3:
+In file included from ~/src/melodymkr-auto/source/capsules/melodymkr/Capsule.h:6:
+In file included from ~/src/melodymkr-auto/source/capsules/melodymkr/Sound.h:8:
+~/src/melodymkr-auto/source/capsules/melodymkr/Wind.h:185:96: warning: declaration shadows a field of 'capsule::Wind' [-Wshadow]
+  185 |         void run (double fast, double midi, double tone, double mouth, const rumination::Reed& reed) noexcept
+      |                                                                                                ^
+~/src/melodymkr-auto/source/capsules/melodymkr/Wind.h:259:22: note: previous declaration is here
+  259 |     rumination::Reed reed;
+      |                      ^
+1 warning generated.
+[15/25] Building CXX object CMakeFiles/Tests.dir/tests/StateData.cpp.o
+In file included from ~/src/melodymkr-auto/tests/StateData.cpp:1:
+In file included from ~/src/melodymkr-auto/source/PluginProcessor.h:3:
+In file included from ~/src/melodymkr-auto/source/capsules/melodymkr/Capsule.h:6:
+In file included from ~/src/melodymkr-auto/source/capsules/melodymkr/Sound.h:8:
+~/src/melodymkr-auto/source/capsules/melodymkr/Wind.h:185:96: warning: declaration shadows a field of 'capsule::Wind' [-Wshadow]
+  185 |         void run (double fast, double midi, double tone, double mouth, const rumination::Reed& reed) noexcept
+      |                                                                                                ^
+~/src/melodymkr-auto/source/capsules/melodymkr/Wind.h:259:22: note: previous declaration is here
+  259 |     rumination::Reed reed;
+      |                      ^
+1 warning generated.
+[16/25] Building CXX object CMakeFiles/Tests.dir/tests/StateAndLatency.cpp.o
+In file included from ~/src/melodymkr-auto/tests/StateAndLatency.cpp:1:
+In file included from ~/src/melodymkr-auto/tests/helpers/test_helpers.h:2:
+In file included from ~/src/melodymkr-auto/source/PluginProcessor.h:3:
+In file included from ~/src/melodymkr-auto/source/capsules/melodymkr/Capsule.h:6:
+In file included from ~/src/melodymkr-auto/source/capsules/melodymkr/Sound.h:8:
+~/src/melodymkr-auto/source/capsules/melodymkr/Wind.h:185:96: warning: declaration shadows a field of 'capsule::Wind' [-Wshadow]
+  185 |         void run (double fast, double midi, double tone, double mouth, const rumination::Reed& reed) noexcept
+      |                                                                                                ^
+~/src/melodymkr-auto/source/capsules/melodymkr/Wind.h:259:22: note: previous declaration is here
+  259 |     rumination::Reed reed;
+      |                      ^
+1 warning generated.
+[17/25] Building CXX object CMakeFiles/Tests.dir/tests/MidiMap.cpp.o
 In file included from ~/src/melodymkr-auto/tests/MidiMap.cpp:5:
 In file included from ~/src/melodymkr-auto/tests/helpers/test_helpers.h:2:
 In file included from ~/src/melodymkr-auto/source/PluginProcessor.h:3:
@@ -146,33 +150,7 @@ In file included from ~/src/melodymkr-auto/source/capsules/melodymkr/Sound.h:8:
   259 |     rumination::Reed reed;
       |                      ^
 1 warning generated.
-[14/21] Building CXX object CMakeFiles/Tests.dir/tests/MidiLearn.cpp.o
-In file included from ~/src/melodymkr-auto/tests/MidiLearn.cpp:10:
-In file included from ~/src/melodymkr-auto/tests/helpers/test_helpers.h:2:
-In file included from ~/src/melodymkr-auto/source/PluginProcessor.h:3:
-In file included from ~/src/melodymkr-auto/source/capsules/melodymkr/Capsule.h:6:
-In file included from ~/src/melodymkr-auto/source/capsules/melodymkr/Sound.h:8:
-~/src/melodymkr-auto/source/capsules/melodymkr/Wind.h:185:96: warning: declaration shadows a field of 'capsule::Wind' [-Wshadow]
-  185 |         void run (double fast, double midi, double tone, double mouth, const rumination::Reed& reed) noexcept
-      |                                                                                                ^
-~/src/melodymkr-auto/source/capsules/melodymkr/Wind.h:259:22: note: previous declaration is here
-  259 |     rumination::Reed reed;
-      |                      ^
-1 warning generated.
-[15/21] Building CXX object CMakeFiles/Tests.dir/tests/TypedValues.cpp.o
-In file included from ~/src/melodymkr-auto/tests/TypedValues.cpp:1:
-In file included from ~/src/melodymkr-auto/tests/helpers/test_helpers.h:2:
-In file included from ~/src/melodymkr-auto/source/PluginProcessor.h:3:
-In file included from ~/src/melodymkr-auto/source/capsules/melodymkr/Capsule.h:6:
-In file included from ~/src/melodymkr-auto/source/capsules/melodymkr/Sound.h:8:
-~/src/melodymkr-auto/source/capsules/melodymkr/Wind.h:185:96: warning: declaration shadows a field of 'capsule::Wind' [-Wshadow]
-  185 |         void run (double fast, double midi, double tone, double mouth, const rumination::Reed& reed) noexcept
-      |                                                                                                ^
-~/src/melodymkr-auto/source/capsules/melodymkr/Wind.h:259:22: note: previous declaration is here
-  259 |     rumination::Reed reed;
-      |                      ^
-1 warning generated.
-[16/21] Building CXX object CMakeFiles/Tests.dir/tests/WebParameterSync.cpp.o
+[18/25] Building CXX object CMakeFiles/Tests.dir/tests/WebParameterSync.cpp.o
 In file included from ~/src/melodymkr-auto/tests/WebParameterSync.cpp:6:
 In file included from ~/src/melodymkr-auto/tests/helpers/test_helpers.h:2:
 In file included from ~/src/melodymkr-auto/source/PluginProcessor.h:3:
@@ -185,7 +163,33 @@ In file included from ~/src/melodymkr-auto/source/capsules/melodymkr/Sound.h:8:
   259 |     rumination::Reed reed;
       |                      ^
 1 warning generated.
-[17/21] Building CXX object CMakeFiles/Tests.dir/source/capsules/melodymkr/tests/MelodyMkr.cpp.o
+[19/25] Building CXX object CMakeFiles/Tests.dir/tests/MidiLearn.cpp.o
+In file included from ~/src/melodymkr-auto/tests/MidiLearn.cpp:10:
+In file included from ~/src/melodymkr-auto/tests/helpers/test_helpers.h:2:
+In file included from ~/src/melodymkr-auto/source/PluginProcessor.h:3:
+In file included from ~/src/melodymkr-auto/source/capsules/melodymkr/Capsule.h:6:
+In file included from ~/src/melodymkr-auto/source/capsules/melodymkr/Sound.h:8:
+~/src/melodymkr-auto/source/capsules/melodymkr/Wind.h:185:96: warning: declaration shadows a field of 'capsule::Wind' [-Wshadow]
+  185 |         void run (double fast, double midi, double tone, double mouth, const rumination::Reed& reed) noexcept
+      |                                                                                                ^
+~/src/melodymkr-auto/source/capsules/melodymkr/Wind.h:259:22: note: previous declaration is here
+  259 |     rumination::Reed reed;
+      |                      ^
+1 warning generated.
+[20/25] Building CXX object CMakeFiles/Tests.dir/tests/TypedValues.cpp.o
+In file included from ~/src/melodymkr-auto/tests/TypedValues.cpp:1:
+In file included from ~/src/melodymkr-auto/tests/helpers/test_helpers.h:2:
+In file included from ~/src/melodymkr-auto/source/PluginProcessor.h:3:
+In file included from ~/src/melodymkr-auto/source/capsules/melodymkr/Capsule.h:6:
+In file included from ~/src/melodymkr-auto/source/capsules/melodymkr/Sound.h:8:
+~/src/melodymkr-auto/source/capsules/melodymkr/Wind.h:185:96: warning: declaration shadows a field of 'capsule::Wind' [-Wshadow]
+  185 |         void run (double fast, double midi, double tone, double mouth, const rumination::Reed& reed) noexcept
+      |                                                                                                ^
+~/src/melodymkr-auto/source/capsules/melodymkr/Wind.h:259:22: note: previous declaration is here
+  259 |     rumination::Reed reed;
+      |                      ^
+1 warning generated.
+[21/25] Building CXX object CMakeFiles/Tests.dir/source/capsules/melodymkr/tests/MelodyMkr.cpp.o
 In file included from ~/src/melodymkr-auto/source/capsules/melodymkr/tests/MelodyMkr.cpp:6:
 In file included from ~/src/melodymkr-auto/source/capsules/melodymkr/Capsule.h:6:
 In file included from ~/src/melodymkr-auto/source/capsules/melodymkr/Sound.h:8:
@@ -195,8 +199,8 @@ In file included from ~/src/melodymkr-auto/source/capsules/melodymkr/Sound.h:8:
 ~/src/melodymkr-auto/source/capsules/melodymkr/Wind.h:259:22: note: previous declaration is here
   259 |     rumination::Reed reed;
       |                      ^
-~/src/melodymkr-auto/source/capsules/melodymkr/tests/MelodyMkr.cpp:259:21: warning: comparing floating point with == or != is unsafe [-Wfloat-equal]
-  259 |     CHECK (first[1] != second[1]);
+~/src/melodymkr-auto/source/capsules/melodymkr/tests/MelodyMkr.cpp:285:21: warning: comparing floating point with == or != is unsafe [-Wfloat-equal]
+  285 |     CHECK (first[1] != second[1]);
       |            ~~~~~~~~ ^  ~~~~~~~~~
 ~/src/melodymkr-auto/Builds/local/_deps/catch2-src/src/catch2/../catch2/catch_test_macros.hpp:134:99: note: expanded from macro 'CHECK'
   134 |   #define CHECK( ... ) INTERNAL_CATCH_TEST( "CHECK", Catch::ResultDisposition::ContinueOnFailure, __VA_ARGS__ )
@@ -207,8 +211,8 @@ In file included from ~/src/melodymkr-auto/source/capsules/melodymkr/Sound.h:8:
 ~/src/melodymkr-auto/Builds/local/_deps/catch2-src/src/catch2/../catch2/internal/catch_compiler_capabilities.hpp:382:37: note: expanded from macro 'CATCH_INTERNAL_IGNORE_BUT_WARN'
   382 |         (void)__builtin_constant_p( __VA_ARGS__ ) /* NOLINT(cppcoreguidelines-pro-type-vararg, \
       |                                     ^~~~~~~~~~~
-~/src/melodymkr-auto/source/capsules/melodymkr/tests/MelodyMkr.cpp:259:21: warning: comparing floating point with == or != is unsafe [-Wfloat-equal]
-  259 |     CHECK (first[1] != second[1]);
+~/src/melodymkr-auto/source/capsules/melodymkr/tests/MelodyMkr.cpp:285:21: warning: comparing floating point with == or != is unsafe [-Wfloat-equal]
+  285 |     CHECK (first[1] != second[1]);
       |            ~~~~~~~~ ^  ~~~~~~~~~
 ~/src/melodymkr-auto/Builds/local/_deps/catch2-src/src/catch2/../catch2/catch_test_macros.hpp:134:99: note: expanded from macro 'CHECK'
   134 |   #define CHECK( ... ) INTERNAL_CATCH_TEST( "CHECK", Catch::ResultDisposition::ContinueOnFailure, __VA_ARGS__ )
@@ -217,7 +221,7 @@ In file included from ~/src/melodymkr-auto/source/capsules/melodymkr/Sound.h:8:
    54 |     } while( (void)0, (false) && static_cast<const bool&>( !!(__VA_ARGS__) ) ) // the expression here is never evaluated at runtime but it forces the compiler to give it a look
       |                                                               ^~~~~~~~~~~
 3 warnings generated.
-[18/21] Building CXX object CMakeFiles/Tests.dir/source/PluginEditor.cpp.o
+[22/25] Building CXX object CMakeFiles/Tests.dir/source/PluginEditor.cpp.o
 In file included from ~/src/melodymkr-auto/source/PluginEditor.cpp:2:
 In file included from ~/src/melodymkr-auto/source/PluginProcessor.h:3:
 In file included from ~/src/melodymkr-auto/source/capsules/melodymkr/Capsule.h:6:
@@ -229,7 +233,7 @@ In file included from ~/src/melodymkr-auto/source/capsules/melodymkr/Sound.h:8:
   259 |     rumination::Reed reed;
       |                      ^
 1 warning generated.
-[19/21] Building CXX object CMakeFiles/Tests.dir/source/PluginProcessor.cpp.o
+[23/25] Building CXX object CMakeFiles/Tests.dir/source/PluginProcessor.cpp.o
 In file included from ~/src/melodymkr-auto/source/PluginProcessor.cpp:1:
 In file included from ~/src/melodymkr-auto/source/PluginProcessor.h:3:
 In file included from ~/src/melodymkr-auto/source/capsules/melodymkr/Capsule.h:6:
@@ -241,25 +245,20 @@ In file included from ~/src/melodymkr-auto/source/capsules/melodymkr/Sound.h:8:
   259 |     rumination::Reed reed;
       |                      ^
 1 warning generated.
-[20/21] Linking CXX executable Tests
+[24/25] Linking CXX executable Tests
 ==> Unit tests
-Randomness seeded to: 1153370922
+Randomness seeded to: 2691700928
 ===============================================================================
-All tests passed (18619589 assertions in 184 test cases)
+All tests passed (18619838 assertions in 186 test cases)
 
 Filters: [.write-controls-doc] [.write-controls-doc]
-Randomness seeded to: 3866459651
+Randomness seeded to: 2508395433
 ===============================================================================
 All tests passed (2 assertions in 1 test case)
 
 ==> docs/CONTROLS.md is up to date
-==> Logic is open: waiting for it to be quit before installing
-==> Logic is open: waiting for it to be quit before installing
-==> Logic is open: waiting for it to be quit before installing
-==> Logic is open: waiting for it to be quit before installing
-==> Logic is open: waiting for it to be quit before installing
 ==> Building and installing the plugin
-==> Building 1168288 Dice, scales and voices no longer trigger anything [skip ci]
+==> Building c214b0b End pressed again stops at once; a MIDI channel of its own, from the starter [skip ci]
 -- Version: 0.1.0
 -- CMake version: 4.5.1
 -- CMAKE_BUILD_TYPE: Release
@@ -281,8 +280,8 @@ All tests passed (2 assertions in 1 test case)
 -- Setting "Always split block" to OFF
 -- Setting "Use JUCE parameter ranges" to OFF
 -- Copy After Build
--- Configuring done (1.6s)
--- Generating done (0.1s)
+-- Configuring done (1.7s)
+-- Generating done (0.2s)
 -- Build files have been written to: ~/src/melodymkr-auto/Builds/local
 [0/2] Re-checking globbed directories...
 [1/7] Building VST3 manifest helper for Pamplejuce
@@ -356,8 +355,8 @@ creating ~/src/melodymkr-auto/Builds/local/Pamplejuce_artefacts/Release/VST3/Mel
 ==> Building the test host
 [0/2] Re-checking globbed directories...
 ninja: no work to do.
-==> Playing MelodyMKR, installed 25 Dec 21:02, 1 script(s) of its own
-MelodyMKR 0.1.0, AudioUnit, 25 Dec 2026 9:02:03pm
+==> Playing MelodyMKR, installed 25 Dec 21:47, 1 script(s) of its own
+MelodyMKR 0.1.0, AudioUnit, 25 Dec 2026 9:47:30pm
       Every plugin: opens, and drums come through
 PASS  Every plugin: opens, and drums come through
       Every plugin: any sample rate and block size
@@ -383,4 +382,4 @@ PASS  The voice goes through
 
 10 passed, 0 failed
 ==> ALL PASSED
-==> ALL PASSED: 1168288 Dice, scales and voices no longer trigger anything [skip ci]
+==> ALL PASSED: c214b0b End pressed again stops at once; a MIDI channel of its own, from the starter [skip ci]
