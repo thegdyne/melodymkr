@@ -25,7 +25,8 @@ number for the song, its key, and which of the three was on.
 ## The melodies
 
 - One 20-bit number is one song: a question, its answer, and both in two bars. The same number is always the same song (`Hooks.h`).
-- The answer has the question's rhythm, starts one step of the scale lower (two semitones as a rule), and comes home.
+- The answer has the question's rhythm, and comes home. Three times in five it starts one step of the scale lower
+  (two semitones as a rule), once in five well below, as a lower voice, and once in five on the question's own note.
 - A press starts at once: two bars of melody, two of silence, round and round until End. The riff never changes; the deep note under
   it does, over four rounds.
 - Dice throws a new song in another key. While one is going, its new one starts at once, in a key close to the last.

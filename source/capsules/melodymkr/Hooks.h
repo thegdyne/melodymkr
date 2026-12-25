@@ -414,9 +414,14 @@ inline Song songOf (std::uint32_t number)
         if (walks (q) || walks (a) || pitches < 2 || pitches > (kind == Kind::arp ? 6u : 4u))
             continue;
 
-        // The answer starts one step lower than the question, two semitones as a rule, so it is heard as a reply from its first note.
-        // From the seventh it goes to the fifth: the sixth isn't lower in Phrygian (Player.h).
-        a[0] -= a[0] == 6 ? 2 : 1;
+        // How the answer starts. Three in five, one step lower than the question, two semitones as a rule, so it is heard as a reply from
+        // its first note. One in five, well below, as a lower voice. One in five, on the question's own note.
+        // From the seventh a step goes to the fifth: the sixth isn't lower in Phrygian (Player.h).
+        const auto start = dice.next();
+        if (start < 0.6)
+            a[0] -= a[0] == 6 ? 2 : 1;
+        else if (start < 0.8)
+            a[0] -= a[0] % 7 == 4 ? 2 : 3;
 
         Song song;
         song.kind = kind;

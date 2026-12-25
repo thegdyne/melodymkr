@@ -118,17 +118,23 @@ TEST_CASE ("The melodies are the sketch's", "[capsule][sketch]")
     }
 }
 
-TEST_CASE ("The answer always starts lower than the question, in every scale", "[capsule]")
+TEST_CASE ("The answer mostly starts lower than the question, and never higher", "[capsule]")
 {
-    for (std::uint32_t number = 0; number < 2000; ++number)
+    constexpr int songs = 4000;
+    for (std::size_t scale = 0; scale < capsule::scales.size(); ++scale)
     {
-        const auto song = capsule::hooks::songOf (number);
-        for (std::size_t scale = 0; scale < capsule::scales.size(); ++scale)
+        auto same = 0, step = 0, far = 0;
+        for (std::uint32_t number = 0; number < songs; ++number)
         {
+            const auto song = capsule::hooks::songOf (number);
             const auto starts = [&] (std::size_t i) { const auto laid = capsule::Laid::of (song.tunes[i], 0, scale, 1); return laid.midi (laid.notes[0].rung); };
             const auto down = starts (0) - starts (1);
-            REQUIRE ((down >= 1 && down <= 3));
+            REQUIRE ((down >= 0 && down <= 7));
+            ++(down == 0 ? same : down <= 2 ? step : far);
         }
+        CHECK ((same > songs * 0.17 && same < songs * 0.23));
+        CHECK (step > songs * 0.5);
+        CHECK (far > songs * 0.15);
     }
 }
 
