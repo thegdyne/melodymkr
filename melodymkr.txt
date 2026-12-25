@@ -1,6 +1,6 @@
-==> melodymkr 9c0df39, 25 Dec 20:09
-Previous HEAD position was 68186f7 MelodyMKR: the melody maker, with Tine and String [skip ci]
-HEAD is now at 9c0df39 Test: a knob whose default is 0 can be a millionth out [skip ci]
+==> melodymkr 318ea08, 25 Dec 20:20
+Previous HEAD position was 9c0df39 Test: a knob whose default is 0 can be a millionth out [skip ci]
+HEAD is now at 318ea08 The answer starts one step lower than the question [skip ci]
 ==> Building the test host
 HEAD is now at c63abe7 Tube: as much memory as the sketch's, so a leap leaves the same wave behind [skip ci]
 -- Configuring juceaide
@@ -13,7 +13,7 @@ HEAD is now at c63abe7 Tube: as much memory as the sketch's, so a leap leaves th
 -- Build files have been written to: ~/src/open-starter-auto/Builds/play-test
 [0/2] Re-checking globbed directories...
 ninja: no work to do.
-HEAD is now at 9c0df39 Test: a knob whose default is 0 can be a millionth out [skip ci]
+HEAD is now at 318ea08 The answer starts one step lower than the question [skip ci]
 ==> Building the unit tests
 -- Version: 0.1.0
 -- CMake version: 4.5.1
@@ -40,22 +40,62 @@ HEAD is now at 9c0df39 Test: a knob whose default is 0 can be a millionth out [s
 -- Generating done (0.1s)
 -- Build files have been written to: ~/src/melodymkr-auto/Builds/local
 [0/2] Re-checking globbed directories...
-[1/4] Building CXX object CMakeFiles/Tests.dir/tests/PluginFoundation.cpp.o
-[2/4] Building CXX object CMakeFiles/Tests.dir/source/PluginEditor.cpp.o
-[3/4] Linking CXX executable Tests
+[1/47] Generating juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData1.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData2.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData3.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData4.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData5.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData6.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData7.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData8.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData9.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData10.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData11.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData12.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData13.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData14.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData15.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData16.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData17.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData18.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData19.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData20.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData21.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData22.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData23.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData24.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData25.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData26.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData27.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData28.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/CapsulePage.h
+[2/21] Building CXX object CMakeFiles/CapsulePage.dir/juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData6.cpp.o
+[3/21] Building CXX object CMakeFiles/CapsulePage.dir/juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData1.cpp.o
+[4/21] Linking CXX static library libCapsulePage.a
+[5/21] Building CXX object CMakeFiles/Tests.dir/tests/PageFiles.cpp.o
+[6/21] Building CXX object CMakeFiles/Tests.dir/tests/PluginBasics.cpp.o
+[7/21] Building CXX object CMakeFiles/Tests.dir/tests/EditorBurst.cpp.o
+[8/21] Building CXX object CMakeFiles/Tests.dir/tests/ArchitectureDocs.cpp.o
+[9/21] Building CXX object CMakeFiles/Tests.dir/tests/StateData.cpp.o
+[10/21] Building CXX object CMakeFiles/Tests.dir/tests/PluginFoundation.cpp.o
+[11/21] Building CXX object CMakeFiles/Tests.dir/tests/MidiThreads.cpp.o
+[12/21] Building CXX object CMakeFiles/Tests.dir/tests/StateAndLatency.cpp.o
+[13/21] Building CXX object CMakeFiles/Tests.dir/tests/MidiLearn.cpp.o
+[14/21] Building CXX object CMakeFiles/Tests.dir/tests/MidiMap.cpp.o
+[15/21] Building CXX object CMakeFiles/Tests.dir/tests/WebParameterSync.cpp.o
+[16/21] Building CXX object CMakeFiles/Tests.dir/tests/TypedValues.cpp.o
+[17/21] Building CXX object CMakeFiles/Tests.dir/source/capsules/melodymkr/tests/MelodyMkr.cpp.o
+~/src/melodymkr-auto/source/capsules/melodymkr/tests/MelodyMkr.cpp:253:21: warning: comparing floating point with == or != is unsafe [-Wfloat-equal]
+  253 |     CHECK (first[1] != second[1]);
+      |            ~~~~~~~~ ^  ~~~~~~~~~
+~/src/melodymkr-auto/Builds/local/_deps/catch2-src/src/catch2/../catch2/catch_test_macros.hpp:134:99: note: expanded from macro 'CHECK'
+  134 |   #define CHECK( ... ) INTERNAL_CATCH_TEST( "CHECK", Catch::ResultDisposition::ContinueOnFailure, __VA_ARGS__ )
+      |                                                                                                   ^~~~~~~~~~~
+~/src/melodymkr-auto/Builds/local/_deps/catch2-src/src/catch2/../catch2/internal/catch_test_macro_impl.hpp:45:40: note: expanded from macro 'INTERNAL_CATCH_TEST'
+   45 |         CATCH_INTERNAL_IGNORE_BUT_WARN(__VA_ARGS__); \
+      |                                        ^~~~~~~~~~~
+~/src/melodymkr-auto/Builds/local/_deps/catch2-src/src/catch2/../catch2/internal/catch_compiler_capabilities.hpp:382:37: note: expanded from macro 'CATCH_INTERNAL_IGNORE_BUT_WARN'
+  382 |         (void)__builtin_constant_p( __VA_ARGS__ ) /* NOLINT(cppcoreguidelines-pro-type-vararg, \
+      |                                     ^~~~~~~~~~~
+~/src/melodymkr-auto/source/capsules/melodymkr/tests/MelodyMkr.cpp:253:21: warning: comparing floating point with == or != is unsafe [-Wfloat-equal]
+  253 |     CHECK (first[1] != second[1]);
+      |            ~~~~~~~~ ^  ~~~~~~~~~
+~/src/melodymkr-auto/Builds/local/_deps/catch2-src/src/catch2/../catch2/catch_test_macros.hpp:134:99: note: expanded from macro 'CHECK'
+  134 |   #define CHECK( ... ) INTERNAL_CATCH_TEST( "CHECK", Catch::ResultDisposition::ContinueOnFailure, __VA_ARGS__ )
+      |                                                                                                   ^~~~~~~~~~~
+~/src/melodymkr-auto/Builds/local/_deps/catch2-src/src/catch2/../catch2/internal/catch_test_macro_impl.hpp:54:63: note: expanded from macro 'INTERNAL_CATCH_TEST'
+   54 |     } while( (void)0, (false) && static_cast<const bool&>( !!(__VA_ARGS__) ) ) // the expression here is never evaluated at runtime but it forces the compiler to give it a look
+      |                                                               ^~~~~~~~~~~
+2 warnings generated.
+[18/21] Building CXX object CMakeFiles/Tests.dir/source/PluginEditor.cpp.o
+[19/21] Building CXX object CMakeFiles/Tests.dir/source/PluginProcessor.cpp.o
+[20/21] Linking CXX executable Tests
 ==> Unit tests
-Randomness seeded to: 3855229573
+Randomness seeded to: 1380120918
 ===============================================================================
-All tests passed (2436866 assertions in 180 test cases)
+All tests passed (2444866 assertions in 181 test cases)
 
 Filters: [.write-controls-doc] [.write-controls-doc]
-Randomness seeded to: 3351331406
+Randomness seeded to: 1704353481
 ===============================================================================
 All tests passed (2 assertions in 1 test case)
 
 ==> docs/CONTROLS.md is up to date
+==> Logic is open: waiting for it to be quit before installing
 ==> Building and installing the plugin
-==> Building 9c0df39 Test: a knob whose default is 0 can be a millionth out [skip ci]
+==> Building 318ea08 The answer starts one step lower than the question [skip ci]
 -- Version: 0.1.0
 -- CMake version: 4.5.1
 -- CMAKE_BUILD_TYPE: Release
@@ -81,82 +121,15 @@ All tests passed (2 assertions in 1 test case)
 -- Generating done (0.2s)
 -- Build files have been written to: ~/src/melodymkr-auto/Builds/local
 [0/2] Re-checking globbed directories...
-[1/67] Building CXX object modules/clap-juce-extensions/CMakeFiles/clap_juce_extensions.dir/src/extensions/clap-juce-extensions.cpp.o
-[2/67] Building C object CMakeFiles/Pamplejuce.dir/JUCE/modules/juce_graphics/juce_graphics_Sheenbidi.c.o
-[3/67] Building C object CMakeFiles/Pamplejuce.dir/JUCE/modules/juce_graphics/juce_graphics_libjpg_2.c.o
-[4/67] Building C object CMakeFiles/Pamplejuce.dir/JUCE/modules/juce_graphics/juce_graphics_libjpg_3.c.o
-[5/67] Building C object CMakeFiles/Pamplejuce.dir/JUCE/modules/juce_graphics/juce_graphics_libjpg_1.c.o
-[6/67] Building C object CMakeFiles/Pamplejuce.dir/JUCE/modules/juce_graphics/juce_graphics_libpng.c.o
-[7/67] Building CXX object CMakeFiles/Pamplejuce.dir/JUCE/modules/juce_core/juce_core_CompilationTime.cpp.o
-[8/67] Building C object CMakeFiles/Pamplejuce.dir/JUCE/modules/juce_core/juce_core_zlib.c.o
-[9/67] Building CXX object CMakeFiles/Pamplejuce.dir/JUCE/modules/juce_gui_basics/juce_gui_basics_2.cpp.o
-[10/67] Building C object CMakeFiles/Pamplejuce.dir/JUCE/modules/juce_graphics/juce_graphics_lunasvg.c.o
-[11/67] Building CXX object CMakeFiles/Pamplejuce.dir/JUCE/modules/juce_audio_processors_headless/juce_audio_processors_headless_ara.cpp.o
-[12/67] Building CXX object CMakeFiles/Pamplejuce.dir/JUCE/modules/juce_events/juce_events.mm.o
-[13/67] Building CXX object CMakeFiles/Pamplejuce.dir/JUCE/modules/juce_audio_processors_headless/juce_audio_processors_headless_lv2_libs.cpp.o
-[14/67] Building CXX object CMakeFiles/Pamplejuce.dir/JUCE/modules/juce_audio_processors/juce_audio_processors.mm.o
-[15/67] Building CXX object CMakeFiles/Pamplejuce.dir/JUCE/modules/juce_gui_basics/juce_gui_basics_5.cpp.o
-[16/67] Building CXX object CMakeFiles/Pamplejuce.dir/JUCE/modules/juce_gui_basics/juce_gui_basics_4.cpp.o
-[17/67] Building CXX object CMakeFiles/Pamplejuce.dir/JUCE/modules/juce_data_structures/juce_data_structures.mm.o
-[18/67] Building CXX object CMakeFiles/Pamplejuce.dir/source/engine/DebugLog.cpp.o
-[19/67] Building CXX object CMakeFiles/Pamplejuce.dir/modules/melatonin_inspector/melatonin_inspector.cpp.o
-[20/67] Building C object CMakeFiles/Pamplejuce.dir/JUCE/modules/juce_audio_formats/juce_audio_formats_flac_1.c.o
-[21/67] Building CXX object CMakeFiles/Pamplejuce.dir/JUCE/modules/juce_gui_extra/juce_gui_extra.mm.o
-[22/67] Building C object CMakeFiles/Pamplejuce.dir/JUCE/modules/juce_audio_formats/juce_audio_formats_flac_2.c.o
-[23/67] Building CXX object CMakeFiles/Pamplejuce.dir/source/PluginEditor.cpp.o
-[24/67] Building CXX object CMakeFiles/Pamplejuce.dir/JUCE/modules/juce_gui_basics/juce_gui_basics_3.cpp.o
-[25/67] Linking CXX static library modules/clap-juce-extensions/libclap_juce_extensions.a
-[26/67] Building CXX object CMakeFiles/Pamplejuce.dir/JUCE/modules/juce_audio_processors_headless/juce_audio_processors_headless.mm.o
-[27/67] Copying OS X Content Pamplejuce_artefacts/Release/AU/MelodyMKR.component/Contents/Resources/AppIcon.icns
-[28/67] Copying OS X Content Pamplejuce_artefacts/Release/VST3/MelodyMKR.vst3/Contents/Resources/AppIcon.icns
-[29/67] Building CXX object CMakeFiles/Pamplejuce.dir/JUCE/modules/juce_audio_basics/juce_audio_basics.mm.o
-[30/67] Building CXX object CMakeFiles/Pamplejuce.dir/source/PluginProcessor.cpp.o
-[31/67] Building VST3 manifest helper for Pamplejuce
--- The CXX compiler identification is AppleClang 21.0.0.21000401
--- Detecting CXX compiler ABI info
--- Detecting CXX compiler ABI info - done
--- Check for working CXX compiler: /usr/bin/c++ - skipped
--- Detecting CXX compile features
--- Detecting CXX compile features - done
--- Configuring done (0.6s)
+[1/7] Building VST3 manifest helper for Pamplejuce
+-- Configuring done (0.1s)
 -- Generating done (0.0s)
 -- Build files have been written to: ~/src/melodymkr-auto/Builds/local/vst3_helpers/Pamplejuce
-[1/2] Building CXX object CMakeFiles/vst3_helper.dir~/src/melodymkr-auto/JUCE/modules/juce_audio_plugin_client/VST3/juce_VST3ManifestHelper.cpp.o
-[2/2] Linking CXX executable vst3_helper
-[32/67] Building CXX object CMakeFiles/Pamplejuce.dir/JUCE/modules/juce_gui_basics/juce_gui_basics.mm.o
-[33/67] Building CXX object CMakeFiles/Pamplejuce.dir/JUCE/modules/juce_audio_utils/juce_audio_utils.mm.o
-[34/67] Building CXX object CMakeFiles/Pamplejuce.dir/JUCE/modules/juce_core/juce_core.mm.o
-[35/67] Building CXX object CMakeFiles/Pamplejuce.dir/JUCE/modules/juce_dsp/juce_dsp.mm.o
-[36/67] Building CXX object CMakeFiles/Pamplejuce.dir/JUCE/modules/juce_audio_formats/juce_audio_formats.mm.o
-[37/67] Building CXX object CMakeFiles/Pamplejuce.dir/JUCE/modules/juce_audio_devices/juce_audio_devices.mm.o
-[38/67] Building CXX object CMakeFiles/Pamplejuce.dir/JUCE/modules/juce_graphics/juce_graphics_Harfbuzz.cpp.o
-[39/67] Building CXX object CMakeFiles/Pamplejuce.dir/JUCE/modules/juce_graphics/juce_graphics.mm.o
-[40/67] Linking CXX static library Pamplejuce_artefacts/Release/libMelodyMKR_SharedCode.a
-[41/67] Generating Pamplejuce_artefacts/JuceLibraryCode/Pamplejuce_AU/PkgInfo
-[42/67] Generating Pamplejuce_artefacts/JuceLibraryCode/Pamplejuce_VST3/PkgInfo
-[43/67] Building CXX object CMakeFiles/Pamplejuce_AU.dir/JUCE/modules/juce_audio_plugin_client/juce_audio_plugin_client_AAX_utils.cpp.o
-[44/67] Building CXX object CMakeFiles/Pamplejuce_AU.dir/JUCE/modules/juce_audio_plugin_client/juce_audio_plugin_client_ARA.cpp.o
-[45/67] Building CXX object CMakeFiles/Pamplejuce_AU.dir/JUCE/modules/juce_audio_plugin_client/juce_audio_plugin_client_Unity.cpp.o
-[46/67] Building CXX object CMakeFiles/Pamplejuce_AU.dir/JUCE/modules/juce_audio_plugin_client/juce_audio_plugin_client_AAX.mm.o
-[47/67] Building CXX object CMakeFiles/Pamplejuce_AU.dir/JUCE/modules/juce_audio_plugin_client/juce_audio_plugin_client_LV2.mm.o
-[48/67] Building CXX object CMakeFiles/Pamplejuce_AU.dir/JUCE/modules/juce_audio_plugin_client/juce_audio_plugin_client_VST2.mm.o
-[49/67] Building CXX object CMakeFiles/Pamplejuce_AU.dir/JUCE/modules/juce_audio_plugin_client/juce_audio_plugin_client_AUv3.mm.o
-[50/67] Building CXX object CMakeFiles/Pamplejuce_AU.dir/JUCE/modules/juce_audio_plugin_client/juce_audio_plugin_client_Standalone.cpp.o
-[51/67] Building CXX object CMakeFiles/Pamplejuce_VST3.dir/JUCE/modules/juce_audio_plugin_client/juce_audio_plugin_client_Standalone.cpp.o
-[52/67] Building CXX object CMakeFiles/Pamplejuce_VST3.dir/JUCE/modules/juce_audio_plugin_client/juce_audio_plugin_client_ARA.cpp.o
-[53/67] Building CXX object CMakeFiles/Pamplejuce_VST3.dir/JUCE/modules/juce_audio_plugin_client/juce_audio_plugin_client_AAX.mm.o
-[54/67] Building CXX object CMakeFiles/Pamplejuce_VST3.dir/JUCE/modules/juce_audio_plugin_client/juce_audio_plugin_client_Unity.cpp.o
-[55/67] Building CXX object CMakeFiles/Pamplejuce_VST3.dir/JUCE/modules/juce_audio_plugin_client/juce_audio_plugin_client_AU_2.mm.o
-[56/67] Building CXX object CMakeFiles/Pamplejuce_AU.dir/JUCE/modules/juce_audio_plugin_client/juce_audio_plugin_client_VST3.mm.o
-[57/67] Building CXX object CMakeFiles/Pamplejuce_VST3.dir/JUCE/modules/juce_audio_plugin_client/juce_audio_plugin_client_AUv3.mm.o
-[58/67] Building CXX object CMakeFiles/Pamplejuce_VST3.dir/JUCE/modules/juce_audio_plugin_client/juce_audio_plugin_client_LV2.mm.o
-[59/67] Building CXX object CMakeFiles/Pamplejuce_VST3.dir/JUCE/modules/juce_audio_plugin_client/juce_audio_plugin_client_AU_1.mm.o
-[60/67] Building CXX object CMakeFiles/Pamplejuce_VST3.dir/JUCE/modules/juce_audio_plugin_client/juce_audio_plugin_client_VST2.mm.o
-[61/67] Building CXX object CMakeFiles/Pamplejuce_VST3.dir/JUCE/modules/juce_audio_plugin_client/juce_audio_plugin_client_AAX_utils.cpp.o
-[62/67] Building CXX object CMakeFiles/Pamplejuce_AU.dir/JUCE/modules/juce_audio_plugin_client/juce_audio_plugin_client_AU_2.mm.o
-[63/67] Building CXX object CMakeFiles/Pamplejuce_AU.dir/JUCE/modules/juce_audio_plugin_client/juce_audio_plugin_client_AU_1.mm.o
-[64/67] Building CXX object CMakeFiles/Pamplejuce_VST3.dir/JUCE/modules/juce_audio_plugin_client/juce_audio_plugin_client_VST3.mm.o
-[65/67] Linking CXX CFBundle shared module Pamplejuce_artefacts/Release/AU/MelodyMKR.component/Contents/MacOS/MelodyMKR
+ninja: no work to do.
+[2/7] Building CXX object CMakeFiles/Pamplejuce.dir/source/PluginEditor.cpp.o
+[3/7] Building CXX object CMakeFiles/Pamplejuce.dir/source/PluginProcessor.cpp.o
+[4/7] Linking CXX static library Pamplejuce_artefacts/Release/libMelodyMKR_SharedCode.a
+[5/7] Linking CXX CFBundle shared module Pamplejuce_artefacts/Release/AU/MelodyMKR.component/Contents/MacOS/MelodyMKR
 ~/src/melodymkr-auto/Builds/local/Pamplejuce_artefacts/Release/AU/MelodyMKR.component: code has no resources but signature indicates they must be present
 -- Replacing invalid signature with ad-hoc signature
 ~/src/melodymkr-auto/Builds/local/Pamplejuce_artefacts/Release/AU/MelodyMKR.component: replacing existing signature
@@ -171,15 +144,12 @@ All tests passed (2 assertions in 1 test case)
 -- Installing: ~/Library/Audio/Plug-Ins/Components/MelodyMKR.component/Contents/Resources/AppIcon.icns
 -- Installing: ~/Library/Audio/Plug-Ins/Components/MelodyMKR.component/Contents/Info.plist
 -- Installing: ~/Library/Audio/Plug-Ins/Components/MelodyMKR.component/Contents/PkgInfo
-[66/67] Linking CXX CFBundle shared module Pamplejuce_artefacts/Release/VST3/MelodyMKR.vst3/Contents/MacOS/MelodyMKR
+[6/7] Linking CXX CFBundle shared module Pamplejuce_artefacts/Release/VST3/MelodyMKR.vst3/Contents/MacOS/MelodyMKR
 ~/src/melodymkr-auto/Builds/local/Pamplejuce_artefacts/Release/VST3/MelodyMKR.vst3: code has no resources but signature indicates they must be present
 -- Replacing invalid signature with ad-hoc signature
 ~/src/melodymkr-auto/Builds/local/Pamplejuce_artefacts/Release/VST3/MelodyMKR.vst3: replacing existing signature
 removing moduleinfo.json
 creating ~/src/melodymkr-auto/Builds/local/Pamplejuce_artefacts/Release/VST3/MelodyMKR.vst3/Contents/Resources/moduleinfo.json
-~/src/melodymkr-auto/Builds/local/Pamplejuce_artefacts/Release/VST3/MelodyMKR.vst3: a sealed resource is missing or invalid
--- Replacing invalid signature with ad-hoc signature
-~/src/melodymkr-auto/Builds/local/Pamplejuce_artefacts/Release/VST3/MelodyMKR.vst3: replacing existing signature
 -- Destination ~/Library/Audio/Plug-Ins/VST3/MelodyMKR.vst3 exists, overwriting
 -- Installing: ~/Library/Audio/Plug-Ins/VST3/MelodyMKR.vst3
 -- Installing: ~/Library/Audio/Plug-Ins/VST3/MelodyMKR.vst3/Contents
@@ -200,8 +170,8 @@ creating ~/src/melodymkr-auto/Builds/local/Pamplejuce_artefacts/Release/VST3/Mel
 ==> Building the test host
 [0/2] Re-checking globbed directories...
 ninja: no work to do.
-==> Playing MelodyMKR, installed 25 Dec 20:10, 1 script(s) of its own
-MelodyMKR 0.1.0, AudioUnit, 25 Dec 2026 8:10:30pm
+==> Playing MelodyMKR, installed 25 Dec 20:23, 1 script(s) of its own
+MelodyMKR 0.1.0, AudioUnit, 25 Dec 2026 8:23:02pm
       Every plugin: opens, and drums come through
 PASS  Every plugin: opens, and drums come through
       Every plugin: any sample rate and block size
@@ -227,4 +197,4 @@ PASS  The voice goes through
 
 10 passed, 0 failed
 ==> ALL PASSED
-==> ALL PASSED: 9c0df39 Test: a knob whose default is 0 can be a millionth out [skip ci]
+==> ALL PASSED: 318ea08 The answer starts one step lower than the question [skip ci]
