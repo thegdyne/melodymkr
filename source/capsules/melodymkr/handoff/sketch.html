@@ -313,6 +313,7 @@ function threeMelodies() {
     // Few pitches, said again, is what makes it hypnotic. Only the arpeggio may have more than four.
     if (walks(q) || walks(a) || new Set(q).size < 2 || new Set(q).size > (kind === "Arp" ? 6 : 4) || hooks.includes(goes)) continue;
     lately = [...lately, says].slice(-8); hooks = [...hooks, goes].slice(-20); kinds = [...kinds, kind].slice(-3);
+    a[0] -= a[0] === 6 ? 2 : 1;   // the answer starts one step lower than the question. From the seventh, to the fifth: the sixth isn't lower in Phrygian
     const asks = notesOf({ at, p: q }), reply = notesOf({ at, p: a });
     return { kind, tunes: [asks, reply, [...twice(asks, 0), ...twice(reply, 8)]] };   // Both: each in one bar, at twice the speed
   }

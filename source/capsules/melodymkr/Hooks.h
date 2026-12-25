@@ -414,6 +414,10 @@ inline Song songOf (std::uint32_t number)
         if (walks (q) || walks (a) || pitches < 2 || pitches > (kind == Kind::arp ? 6u : 4u))
             continue;
 
+        // The answer starts one step lower than the question, two semitones as a rule, so it is heard as a reply from its first note.
+        // From the seventh it goes to the fifth: the sixth isn't lower in Phrygian (Player.h).
+        a[0] -= a[0] == 6 ? 2 : 1;
+
         Song song;
         song.kind = kind;
         song.rhythm = at;
