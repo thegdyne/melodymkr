@@ -1,6 +1,6 @@
-==> melodymkr 318ea08, 25 Dec 20:20
-Previous HEAD position was 9c0df39 Test: a knob whose default is 0 can be a millionth out [skip ci]
-HEAD is now at 318ea08 The answer starts one step lower than the question [skip ci]
+==> melodymkr 587171c, 25 Dec 20:23
+Previous HEAD position was 318ea08 The answer starts one step lower than the question [skip ci]
+HEAD is now at 587171c How the answer starts is thrown: mostly a step lower, not always [skip ci]
 ==> Building the test host
 HEAD is now at c63abe7 Tube: as much memory as the sketch's, so a leap leaves the same wave behind [skip ci]
 -- Configuring juceaide
@@ -13,7 +13,7 @@ HEAD is now at c63abe7 Tube: as much memory as the sketch's, so a leap leaves th
 -- Build files have been written to: ~/src/open-starter-auto/Builds/play-test
 [0/2] Re-checking globbed directories...
 ninja: no work to do.
-HEAD is now at 318ea08 The answer starts one step lower than the question [skip ci]
+HEAD is now at 587171c How the answer starts is thrown: mostly a step lower, not always [skip ci]
 ==> Building the unit tests
 -- Version: 0.1.0
 -- CMake version: 4.5.1
@@ -37,28 +37,16 @@ HEAD is now at 318ea08 The answer starts one step lower than the question [skip 
 -- Setting "Use JUCE parameter ranges" to OFF
 -- Copy After Build
 -- Configuring done (1.6s)
--- Generating done (0.1s)
+-- Generating done (0.2s)
 -- Build files have been written to: ~/src/melodymkr-auto/Builds/local
 [0/2] Re-checking globbed directories...
 [1/47] Generating juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData1.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData2.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData3.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData4.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData5.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData6.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData7.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData8.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData9.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData10.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData11.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData12.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData13.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData14.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData15.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData16.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData17.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData18.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData19.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData20.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData21.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData22.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData23.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData24.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData25.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData26.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData27.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData28.cpp, juce_binarydata_CapsulePage/JuceLibraryCode/CapsulePage.h
-[2/21] Building CXX object CMakeFiles/CapsulePage.dir/juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData6.cpp.o
-[3/21] Building CXX object CMakeFiles/CapsulePage.dir/juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData1.cpp.o
-[4/21] Linking CXX static library libCapsulePage.a
-[5/21] Building CXX object CMakeFiles/Tests.dir/tests/PageFiles.cpp.o
-[6/21] Building CXX object CMakeFiles/Tests.dir/tests/PluginBasics.cpp.o
-[7/21] Building CXX object CMakeFiles/Tests.dir/tests/EditorBurst.cpp.o
-[8/21] Building CXX object CMakeFiles/Tests.dir/tests/ArchitectureDocs.cpp.o
-[9/21] Building CXX object CMakeFiles/Tests.dir/tests/StateData.cpp.o
-[10/21] Building CXX object CMakeFiles/Tests.dir/tests/PluginFoundation.cpp.o
-[11/21] Building CXX object CMakeFiles/Tests.dir/tests/MidiThreads.cpp.o
-[12/21] Building CXX object CMakeFiles/Tests.dir/tests/StateAndLatency.cpp.o
-[13/21] Building CXX object CMakeFiles/Tests.dir/tests/MidiLearn.cpp.o
-[14/21] Building CXX object CMakeFiles/Tests.dir/tests/MidiMap.cpp.o
-[15/21] Building CXX object CMakeFiles/Tests.dir/tests/WebParameterSync.cpp.o
-[16/21] Building CXX object CMakeFiles/Tests.dir/tests/TypedValues.cpp.o
-[17/21] Building CXX object CMakeFiles/Tests.dir/source/capsules/melodymkr/tests/MelodyMkr.cpp.o
-~/src/melodymkr-auto/source/capsules/melodymkr/tests/MelodyMkr.cpp:253:21: warning: comparing floating point with == or != is unsafe [-Wfloat-equal]
-  253 |     CHECK (first[1] != second[1]);
+[2/19] Building CXX object CMakeFiles/CapsulePage.dir/juce_binarydata_CapsulePage/JuceLibraryCode/BinaryData6.cpp.o
+[3/19] Linking CXX static library libCapsulePage.a
+[4/19] Building CXX object CMakeFiles/Tests.dir/tests/ArchitectureDocs.cpp.o
+[5/19] Building CXX object CMakeFiles/Tests.dir/source/capsules/melodymkr/tests/MelodyMkr.cpp.o
+~/src/melodymkr-auto/source/capsules/melodymkr/tests/MelodyMkr.cpp:259:21: warning: comparing floating point with == or != is unsafe [-Wfloat-equal]
+  259 |     CHECK (first[1] != second[1]);
       |            ~~~~~~~~ ^  ~~~~~~~~~
 ~/src/melodymkr-auto/Builds/local/_deps/catch2-src/src/catch2/../catch2/catch_test_macros.hpp:134:99: note: expanded from macro 'CHECK'
   134 |   #define CHECK( ... ) INTERNAL_CATCH_TEST( "CHECK", Catch::ResultDisposition::ContinueOnFailure, __VA_ARGS__ )
@@ -69,8 +57,8 @@ HEAD is now at 318ea08 The answer starts one step lower than the question [skip 
 ~/src/melodymkr-auto/Builds/local/_deps/catch2-src/src/catch2/../catch2/internal/catch_compiler_capabilities.hpp:382:37: note: expanded from macro 'CATCH_INTERNAL_IGNORE_BUT_WARN'
   382 |         (void)__builtin_constant_p( __VA_ARGS__ ) /* NOLINT(cppcoreguidelines-pro-type-vararg, \
       |                                     ^~~~~~~~~~~
-~/src/melodymkr-auto/source/capsules/melodymkr/tests/MelodyMkr.cpp:253:21: warning: comparing floating point with == or != is unsafe [-Wfloat-equal]
-  253 |     CHECK (first[1] != second[1]);
+~/src/melodymkr-auto/source/capsules/melodymkr/tests/MelodyMkr.cpp:259:21: warning: comparing floating point with == or != is unsafe [-Wfloat-equal]
+  259 |     CHECK (first[1] != second[1]);
       |            ~~~~~~~~ ^  ~~~~~~~~~
 ~/src/melodymkr-auto/Builds/local/_deps/catch2-src/src/catch2/../catch2/catch_test_macros.hpp:134:99: note: expanded from macro 'CHECK'
   134 |   #define CHECK( ... ) INTERNAL_CATCH_TEST( "CHECK", Catch::ResultDisposition::ContinueOnFailure, __VA_ARGS__ )
@@ -79,23 +67,39 @@ HEAD is now at 318ea08 The answer starts one step lower than the question [skip 
    54 |     } while( (void)0, (false) && static_cast<const bool&>( !!(__VA_ARGS__) ) ) // the expression here is never evaluated at runtime but it forces the compiler to give it a look
       |                                                               ^~~~~~~~~~~
 2 warnings generated.
-[18/21] Building CXX object CMakeFiles/Tests.dir/source/PluginEditor.cpp.o
-[19/21] Building CXX object CMakeFiles/Tests.dir/source/PluginProcessor.cpp.o
-[20/21] Linking CXX executable Tests
+[6/19] Building CXX object CMakeFiles/Tests.dir/tests/PluginBasics.cpp.o
+[7/19] Building CXX object CMakeFiles/Tests.dir/tests/PluginFoundation.cpp.o
+[8/19] Building CXX object CMakeFiles/Tests.dir/tests/StateData.cpp.o
+[9/19] Building CXX object CMakeFiles/Tests.dir/tests/EditorBurst.cpp.o
+[10/19] Building CXX object CMakeFiles/Tests.dir/tests/StateAndLatency.cpp.o
+[11/19] Building CXX object CMakeFiles/Tests.dir/tests/MidiMap.cpp.o
+[12/19] Building CXX object CMakeFiles/Tests.dir/tests/MidiThreads.cpp.o
+[13/19] Building CXX object CMakeFiles/Tests.dir/tests/WebParameterSync.cpp.o
+[14/19] Building CXX object CMakeFiles/Tests.dir/tests/TypedValues.cpp.o
+[15/19] Building CXX object CMakeFiles/Tests.dir/tests/MidiLearn.cpp.o
+[16/19] Building CXX object CMakeFiles/Tests.dir/source/PluginEditor.cpp.o
+[17/19] Building CXX object CMakeFiles/Tests.dir/source/PluginProcessor.cpp.o
+[18/19] Linking CXX executable Tests
 ==> Unit tests
-Randomness seeded to: 1380120918
+Randomness seeded to: 210418132
 ===============================================================================
-All tests passed (2444866 assertions in 181 test cases)
+All tests passed (2452878 assertions in 181 test cases)
 
 Filters: [.write-controls-doc] [.write-controls-doc]
-Randomness seeded to: 1704353481
+Randomness seeded to: 667529788
 ===============================================================================
 All tests passed (2 assertions in 1 test case)
 
 ==> docs/CONTROLS.md is up to date
 ==> Logic is open: waiting for it to be quit before installing
+==> Logic is open: waiting for it to be quit before installing
+==> Logic is open: waiting for it to be quit before installing
+==> Logic is open: waiting for it to be quit before installing
+==> Logic is open: waiting for it to be quit before installing
+==> Logic is open: waiting for it to be quit before installing
+==> Logic is open: waiting for it to be quit before installing
 ==> Building and installing the plugin
-==> Building 318ea08 The answer starts one step lower than the question [skip ci]
+==> Building 587171c How the answer starts is thrown: mostly a step lower, not always [skip ci]
 -- Version: 0.1.0
 -- CMake version: 4.5.1
 -- CMAKE_BUILD_TYPE: Release
@@ -170,8 +174,8 @@ creating ~/src/melodymkr-auto/Builds/local/Pamplejuce_artefacts/Release/VST3/Mel
 ==> Building the test host
 [0/2] Re-checking globbed directories...
 ninja: no work to do.
-==> Playing MelodyMKR, installed 25 Dec 20:23, 1 script(s) of its own
-MelodyMKR 0.1.0, AudioUnit, 25 Dec 2026 8:23:02pm
+==> Playing MelodyMKR, installed 25 Dec 20:31, 1 script(s) of its own
+MelodyMKR 0.1.0, AudioUnit, 25 Dec 2026 8:31:59pm
       Every plugin: opens, and drums come through
 PASS  Every plugin: opens, and drums come through
       Every plugin: any sample rate and block size
@@ -197,4 +201,4 @@ PASS  The voice goes through
 
 10 passed, 0 failed
 ==> ALL PASSED
-==> ALL PASSED: 318ea08 The answer starts one step lower than the question [skip ci]
+==> ALL PASSED: 587171c How the answer starts is thrown: mostly a step lower, not always [skip ci]
