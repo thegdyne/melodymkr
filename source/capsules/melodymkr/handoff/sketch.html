@@ -1,0 +1,2051 @@
+<!DOCTYPE html>
+<html lang="en">
+<!--
+  RUMINATION LAB SKETCH. A pedal tried out in a browser. Change this file; nothing else is needed.
+
+  IF YOU ARE AN AI AND SOMEONE GAVE YOU THIS FILE:
+  Your job is to turn their idea for an audio effect into a working version of this file, which they open in
+  Chrome and play. Later it is turned into a real plugin (C++), so what is here has to be complete and exact.
+  1. If they haven't said what the pedal does, ask. Ask at most three short questions, then build it.
+  2. The pedal below (drive, delay, reverb) is only an example. Replace its panel, controls, wiring and sound.
+     Put the pedal's name in the title and the nameplate.
+  3. Always reply with the whole file, ready to save as .html and open. Never a fragment, and never "the rest is
+     unchanged". Keep this comment and the nine library links in the head exactly as they are.
+  4. Then say in a few lines what you changed and what to listen for.
+  5. Change only what they ask for. Keep every other control, id, range and cc as it was.
+  6. If a red error shows in the bar at the top of the page, ask them to paste it, and fix that.
+  7. When they say it is finished, fill in NOTES at the end of the file.
+
+  Rules for whoever edits it, people or AI:
+  - Keep it one file with these sections, in order: PANEL, CONTROLS, WIRING, SOUND, NOTES.
+  - Every control is one line in CONTROLS. Its id never changes once used. Give each a range, a default and a cc.
+    ids are lower_case_with_underscores. The defaults should sound good as soon as the page is opened: the effect
+    is heard at once, and the amounts that shape it (feedback, ping-pong, attenuverters) start at 0, so each one
+    is brought in to taste and its difference is felt.
+  - Take each cc from CONTROLLER below, and use each one once.
+  - A choice has 2 to 11 labels. Names are short: they have to fit under a knob.
+  - The panel can be any size: set its width on the panel element. Group controls by what they do, in plates and
+    wells, with the ones used while playing the biggest. Everything shows at once: no tabs, menus or pages.
+  - The controls come from Lab and Vintage. Don't draw your own knobs, faders or buttons, or restyle these.
+  - All the sound is in SOUND. It can't see the page: it reads controls from c, and shows things with lab.show().
+  - Use the ready-made blocks for reverb, delay, pitch and looping. Write new code only for what is new.
+  - Don't edit, copy in or replace the library files loaded from the web below. Load nothing else from the web.
+  - The page's bar already has a test sound, an audio file, the microphone and MIDI. Don't add your own. For a pedal
+    that catches or follows the beat, Lab.sketch(c, show, { test: "drums" }) makes the test sound a breakbeat;
+    { test: ["riff", "drums"] } gives a button for each.
+  STANDARD ON EVERY PEDAL. Keep these, whatever the pedal is:
+  - Modulation. The control list is wrapped in Lab.withMods(...), which gives every knob and fader an attenuverter
+    (<id>_mod, no cc), except Input, Mix and Output and any ids in its except. Lab.knob and Lab.fader draw it
+    beside the control with its phase tag, and a dot and line where the modulation has taken it. In SOUND, make
+    lab.modulation() in setup() and read every modulated control from its run(): v.time, not c.time. One Lorenz
+    moves them all, each at a different phase of it (k/n of a turn: four controls are 0, 90, 180, 270 degrees).
+    Its speed is a control the modulation doesn't move (Drift here, in except).
+  - Input stage. input_level (-24 to 12 dB) and input_mute (a toggle) in the controls, and Lab.input(c) in the
+    header. What reaches process() has already been through them, and the strip's meter fills by itself.
+  - Reset buttons. Every section with knobs has a Reset, and a Reset Mod for its attenuverters (Lab.resets). Give
+    them buttons from the second group, 101 up, in panel order.
+  - Mix. A pedal that adds a wet sound has a Mix on the big fader (59): equal power, the bottom only the dry sound,
+    the top only the wet. The wet never has the dry in it, so Mix at the top with the effects down is silent.
+  - The sketch has no host, so no host tempo. If the pedal should follow it, add a Tempo control and say so in NOTES.
+
+  CONTROLLER. The sketch is played from a MIDI controller that is already set up, and never changes, so a
+  control's cc decides which knob, fader or button under the hands moves it. The last digit is the position, 1 to 8
+  from the left.
+                        first group     second group
+    encoders (knobs)    21 to 28        41 to 48
+    faders              51 to 58        71 to 78        and the one big fader: 59
+    buttons             81 to 87        101 to 107
+    encoder pushes      111 to 118      91 to 98
+  - Use the first group for what is played, then the second. Go in the panel's order, left to right then down, with
+    no gaps: five knobs are 21, 22, 23, 24, 25.
+  - Lab.knob takes an encoder, Lab.fader a fader, Lab.button and Lab.choice a button. The big fader suits the main mix.
+  - A button that belongs to a knob can be that encoder's push: the same last digit (knob 23, push 113).
+  - Use no other numbers. 99 is FINE: keep the template's fine control and its button in the header. While it is
+    held (or Shift), knobs from the controller move 12 times less, as in the plugin. If these run out, leave cc out of
+    the least important ones.
+  - Once a control has its cc it keeps it. A new control takes the next free one.
+
+  PANEL pieces (CSS classes):
+    panel (set its width), panel-row (side by side), plate (dark metal with screws), well (cut into the wood),
+    display (black glass, brass frame; put a canvas in it), controls (a spaced row), controls faders (for faders), controls big (large buttons),
+    section-label, hairline, nameplate, subbrand.
+
+  CONTROLS fields: id, name, min, max, def, unit ("%", "ms", "Hz", "st", "dB", ""), cc, help (a line on what it is for,
+    shown when the pointer rests on it; give every control one),
+    skew (0.3 gives the low end more travel), labels: [...] for a choice, kind: "toggle" or "trigger" for a button.
+
+  WIRING parts (each gives { el }):
+    Lab.knob(c.x, { colour })   Lab.fader(c.x)   with an attenuverter beside them when c.x has one (withMods)
+    Lab.input(c)  the input strip: Input, Mute and its meter, on the header's left
+    Lab.output()  the output meter, labelled OUTPUT, on the header's right; .hit(peak.out)
+    Lab.amount(c.x, { tag: "Q1", tagClass: "q1" })  a small knob, -1 to 1, on its own
+    Lab.resets(c, [{ id, knobs: [ids] }, { id, knobs: [ids], toZero: true }])  a section's Reset buttons, put in its section-label.
+    Every section with knobs has a Reset (its knobs back to def); one with attenuverters also a Reset Mod (them to 0).
+    Each is a control with kind: "trigger", named "Reset" or "Reset Mod". Switches and choices are left alone.
+    Lab.button(c.x)  toggle, trigger, or step through labels    Lab.choice(c.x)  a button for each label
+    Lab.crossfader(element, c.x)    Lab.capacitor({ name, colour }) with show(charge, burst)
+    Lab.lorenz(canvas) returns draw(x, z, stir)    Lab.reading(name, colour) with show(-1 to 1)
+    Lab.meter(element, 2) returns hit([left, right])
+    A knob or fader also has ghost(0 to 1), which shows where modulation has moved it.
+    Lab.moved(c.x, c.y, { tag, tagClass, live }), Lab.movedFader(...)  what Lab.knob and Lab.fader use for an
+                  attenuverter; only for one that isn't from withMods.
+    Lab.waveBox(ctx, { x, y, w, h }, { wave, begin, size, head, on, colour, bars })  a buffer's peaks on a canvas, with the
+                  loop box. Several loops on one buffer: draw the first, then the others with bars: false and colour "r, g, b"
+
+  OTHER LOOKS, when they ask for a different feel, or to set one job apart from another. Without that, keep the usual look.
+    Surfaces: a section with class "pane cream", "pane brown", "pane white" (enamel), "pane metal" (brushed aluminium) or
+                  "pane dark", or "pane" alone for bare walnut, holding an <h2> title and a <div class="pane-row">. In place of a plate:
+                  give each job its own. Vintage.screws(pane) puts a screw in each corner.
+    Knobs that keep their attenuverter: Lab.look({ knob: "vintage_knob_spun", knobSize: 60 }) before making them, then Lab.knob as
+                  usual, and Lab.look({ knob: null, knobSize: undefined }) to go back. knob can be vintage_knob (burgundy, brass cap),
+                  vintage_knob_spun, vintage_knob_scallop, vintage_knob_split, vintage_knob_bar or vintage_knob_mini (all black),
+                  or knob_deck (nickel).
+    Drawn without an attenuverter, so only for controls in withMods' except, and for choices and buttons. Each gives { el }:
+    Vintage.dial(c.x, { size, kind })  a knob on a 0 to 10 dial: burgundy on cream, or kind "bar", black
+    Vintage.knob(c.x, { size, kind: "amp" })  a guitar amplifier's: its numbers turn, read against a mark above it
+    Vintage.slide(c.x)  a slide switch, for a choice of 2, 3, 4, 5 or 7 labels    Vintage.rocker(c.x)  for 3 labels
+    Vintage.toggle(c.x)  a toggle switch, for a choice of 2 or 3 labels
+    Vintage.button(c.x, { symbol })  "rec", "play" or "stop", for a toggle or a trigger
+    Vintage.matrix(sends, { ins: [names], outs: [names] })  a grid of small knobs, inputs along the bottom, outputs on the right;
+                  sends[in][out] are controls from 0 to 1. A socket is lit when something is sent from it or to it.
+    Vintage.meter({ size, name, help })  a needle on a scale from - to +, 0 in the middle, for how far something is being pushed.
+                  Not a control: call its show(-1 to 1) from Lab.sketch's show. One big one on a panel, not a row of them.
+    Vintage.neon({ height, name, help })  a neon bar tube, show(-1 to 1), half lit at 0. Good in a row: 128 to 150 high.
+    Vintage.eye({ size, name, help })  a green magic eye, show(0 to 1).  Vintage.valve({ height, name, help })  a clear valve, show(0 to 1).
+    Vintage.pins(sends, { ins, outs, cell })  the same sends as a matrix, set with coloured pins: none, a third, two thirds, full.
+    Vintage.matrix's sources: [elements] stand at the foot of its columns in place of the sockets, such as neon bars' els.
+    Vintage.dial(c.x, { moves: true })  has a slot round it that lights to where modulation has taken it: call its moved(0 to 1).
+
+  SOUND blocks, made once in setup(lab, rate). Each run() takes and gives { left, right }, n samples long:
+    lab.reverb()  set({ size 0.5-2, decay 0.5-2, preDelayMs (-1 the type's own), brightness 0-1 (0.5 the type's own),
+                  shimmer 0-1, freeze, type 1 Room 2 Chamber 3 Hall 4 Plate 5 Spring 6 Shimmer 7 Space; 0 Pedal is
+                  Time Looper's old reverb, kept for what already uses it: a new pedal's buttons start at Room })
+                  Stereo in: a sound from one side is answered from that side first, then spreads. Each type is voiced to measure like its space: Room 0.5 s, Chamber 1.6 s, Hall 2.1 s with longer lows,
+                  Plate 2.4 s instant and metallic, highs first, Spring a dripping, jangling tank, Shimmer a long tail whose
+                  octaves climb over the note (shimmer 0-1: how fast), Space a wide wash that swells in through long echoes and hangs for 18 s. Brightness 0 is muffled, 1 fully open with 12 dB of air.
+    lab.echo()    set({ seconds 0.002-3, feedback 0-1.1, pingPong 0-1, tone 0-1, flutter 0-1, hold })
+                  feedback 1 repeats for ever; past 1 it builds up and its soft clip holds it there, a delay's top.
+    lab.slip()    set({ seconds 0.003-0.5, feedback 0-0.95, semitones, tone 0-1, harmony 0-1, hold,
+                  direction 0 forward 1 both 2 reverse, interval 0 Oct Dn 1 Min 3rd 2 Maj 3rd 3 4th 4 5th 5 Oct Up 6 Detune })
+                  Use them as: const wet = s.echo.set({ seconds: 0.3 }).run(input);
+    lab.modulation()  const m = s.mod.run(c, speed 0.001-4, on = true); m.value.<id> is each modulated control where
+                  the modulation has taken it, in its own units. m.q[0] to m.q[3] and m.x, m.z are its Lorenz, to draw.
+                  lab.modulation("rossler") moves them with a Rossler instead: one smooth loop, no jumps; m.x, m.y draw it.
+    lab.lorenz()  const l = s.lorenz.run(speed 0.001-4, stir = 0); then l.q[0] to l.q[3] are -1 to 1, and l.x, l.z draw it
+    lab.looper()  const loop = s.looper.run(input, { record, clear, heads: [four of { position, size -1 to 1 (minus is
+                  backwards), semitones, level 0-1, loop, trigger, pan -1 to 1 }] }, capacitors);
+                  position is where a head's window starts, size grows it to the right.
+                  record on starts, off sets the loop, on again overdubs. Gives left, right, state (0 empty, 1 recording,
+                  2 playing, 3 overdubbing), seconds, at[4] (0 to 1), on[4], wave (280 peaks)
+    lab.capacitors()  const caps = s.caps.run(s.lorenz, { fire: [four], reset, mix }); pass s.caps to looper.run.
+                  Gives charge[4], burst[4], stir (for lorenz.run), thrown[4] of { position, size, semitones, pan } to add to the heads
+
+    lab.freeze({ seconds: 4, stereo: false })  always recording the last seconds; frozen, loops a part of them.
+                  const f = s.freeze.run(input, { on, position 0-1 (0 oldest), length seconds, semitones, snap (start on
+                  the nearest hit), sensitivity 0-1 (to hits), restart (playhead back to the start), fromNewest (Position 0 is the
+                  newest sound, reaching back only as far as the loop can go) },
+                  { position, octaves, semitones } of modulation, added on). Gives left, right (the loop only, silent
+                  when not frozen), on, where modulation took position, length and semitones, and begin, size, head
+                  and hit (a hit was heard this block). About 30 times a second, wave (the whole buffer in 800 peaks) for
+                  Lab.waveBox, and zoom (800 peaks, from the sound itself) from zoomFrom to zoomTo of the buffer: closeUp
+                  [from, to], or around the loop, for a second Lab.waveBox. sizeOfRoom: length is 0 to 1, the part of
+                  what lies from Position to the newest sound, so Size is never dead. Moving it never bends the pitch;
+                  joins are 20 ms. clear: true for one block empties it; a loop playing fades out, and it stays unfrozen
+                  until on is false again.
+    lab.buffer({ seconds: 600, stereo: true })  one buffer, always recording up to 10 minutes, and windows into it played
+                  in grains, so speed and pitch are apart. s.buffer.run(input, { on, clear }) each block, then for each
+                  window (made once: s.w = s.buffer.window()) s.w.run({ position 0-1, size 0-1 (of what lies from Position to
+                  the newest sound), semitones, speed -2 to 2 (1 as recorded, 0 holds a spot, below 0 backwards), grain
+                  seconds 0.01-0.5, playing (its transport: off fades out, on again starts from its start), engine
+                  (0 Clean: sounds like the sound, only slower or faster, hits once and sharp; 1 Grain: grains of
+                  grain's length) }): its left, right, begin, size, head. s.buffer.pictures([from, to], [wholeFrom, wholeTo])
+                  about 30 times a second: wave, zoom (800 peaks each), on, recorded (seconds).
+                  A window is a loop of exactly its length: nothing past its end is heard, and the join is a 10 ms
+                  crossfade, so it never clicks. Use it for any buffer played in grains; don't write another.
+    lab.sloths(seed)  three slow chaotic double scrolls: const m = s.sloths.run(speed 0.1-5); m.x[k], m.y[k], m.z[k]
+                  are -1 to 1 for k 0 to 2; s.sloths.kick() throws them to the other side. For modulating many
+                  controls, give each kind of control all three in a different order and from a different side.
+    lab.breakup() set({ ms }) what a PT2399 does to a delay ms long: clean up to 1200 ms, then rougher and noisier.
+
+  In process(), n is always 128. Keep anything that lasts between calls in the object setup() returns.
+  Don't make arrays or objects per sample. Each block's output is reused, so copy it if you need it later.
+-->
+<head>
+<meta charset="UTF-8">
+<title>Undersong, sketch 30</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/thegdyne/open-starter@1c27bb1eb8cc854f20dc14a3f42a8c1f5b967d20/source/library/rumination-lab/page/lab.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/thegdyne/open-starter@1c27bb1eb8cc854f20dc14a3f42a8c1f5b967d20/source/library/rumination-lab/sketch/sketch.css">
+<script src="https://cdn.jsdelivr.net/gh/thegdyne/open-starter@1c27bb1eb8cc854f20dc14a3f42a8c1f5b967d20/source/library/rumination-lab/page/parts/strips.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/thegdyne/open-starter@1c27bb1eb8cc854f20dc14a3f42a8c1f5b967d20/source/library/rumination-lab/page/lab.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/thegdyne/open-starter@1c27bb1eb8cc854f20dc14a3f42a8c1f5b967d20/source/library/rumination-lab/sketch/sound.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/thegdyne/open-starter@1c27bb1eb8cc854f20dc14a3f42a8c1f5b967d20/source/library/rumination-lab/sketch/lab-sketch.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/thegdyne/open-starter@1c27bb1eb8cc854f20dc14a3f42a8c1f5b967d20/source/library/rumination-lab/vintage/vintage.css">
+<script src="https://cdn.jsdelivr.net/gh/thegdyne/open-starter@1c27bb1eb8cc854f20dc14a3f42a8c1f5b967d20/source/library/rumination-lab/vintage/strips.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/thegdyne/open-starter@1c27bb1eb8cc854f20dc14a3f42a8c1f5b967d20/source/library/rumination-lab/vintage/vintage.js"></script>
+<style>
+  .us-deck { display: grid; gap: 14px; } .us-top { display: grid; gap: 14px; } .us-low { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  #melody .key-face { position: relative; } .us-dot { position: absolute; left: 50%; top: 53%; width: 42px; height: 34px; transform: translate(-50%, -50%); border-radius: 7px; pointer-events: none; }
+  #scales { gap: 12px; padding: 0 26px; justify-content: space-between; } #scales > * { flex: 1; } #scales .pill-btn { width: 100%; height: 50px; justify-content: center; font: 600 21px/1 "Barlow Semi Condensed", sans-serif; text-transform: none; letter-spacing: 0.02em; }
+  .us-deck .pane { padding: 12px 22px 14px; gap: 8px; } .us-line { gap: 16px; justify-content: space-evenly; align-items: center; } .us-deck h2 { text-align: left; padding-left: 14px; }
+  .us-deck .key-ctrl .key-label { font: 600 21px/25px "Barlow Semi Condensed", sans-serif; text-transform: none; letter-spacing: 0.03em; color: inherit; }
+  .us-deck .v-ctrl { font-size: 20px; } .us-deck .v-marks span { font-size: 18px; }
+  .us-fade { height: 190px; } .us-fade .fader-ctrl { height: 190px; } .us-deck .fader-ctrl .ctrl-label { font: 600 20px/24px "Barlow Semi Condensed", sans-serif !important; height: 24px !important; text-transform: none; letter-spacing: 0.03em; color: inherit; }
+  .input-strip, .input-strip span, .output-strip, .output-strip span, .panel-header .pill-btn { font-size: 14.5px; } .panel-header .pill-btn { height: 26px; }
+  #shape { gap: 6px; }
+  .us-marks { display: flex; flex-direction: column; justify-content: space-between; height: 138px; align-self: flex-start; margin-top: 6px; margin-left: 18px; } .us-marks button { all: unset; cursor: pointer; font: 600 24px/30px "Barlow Semi Condensed", sans-serif; opacity: 0.55; } .us-marks button.us-on { opacity: 1; }
+  #shape { justify-content: center; }
+  .us-start { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; align-content: center; gap: 14px; background: rgba(8, 8, 7, 0.82); cursor: pointer; border: 0; width: 100%; color: #fff1cf; font: 700 54px/1.1 "Barlow Semi Condensed", sans-serif; } .us-start span { font-size: 26px; font-weight: 600; color: #c9b78f; }
+  body:not(.us-awake) .sketch-bar { visibility: hidden; }
+  .us-dim { opacity: 0.38; }
+  .sketch-bar [data-do="test-voice"] { display: none; }   /* a made-up voice: it would be taken for somebody reading */
+</style>
+</head>
+<body>
+
+<button class="us-start" id="start" type="button">Click to start<span>Then play it from the Launchpad</span></button>
+
+<!-- ===== PANEL ===== -->
+<div class="panel" id="panel" style="width: 1500px;">
+  <div class="panel-header">
+    <div id="input"></div>
+    <div class="nameplate">Undersong</div>
+    <div style="gap:28px;"><div class="subbrand">Rumination Lab</div><div id="fineButton" style="display:flex;gap:10px;"></div><div id="output"></div></div>
+  </div>
+  <div class="display" style="height: 400px;"><canvas id="screen" width="2880" height="816" style="width:100%;height:100%"></canvas></div>
+  <div class="us-deck">
+    <div class="us-top">
+      <section class="pane metal"><h2>Play</h2><div class="pane-row us-line" id="melody"></div></section>
+    </div>
+    <div class="us-low">
+      <section class="pane cream"><h2>Mood</h2><div class="pane-row us-line" id="shape"></div></section>
+      <section class="pane dark"><h2>Sound</h2><div class="pane-row us-line" id="instrument"></div></section>
+    </div>
+  </div>
+</div>
+
+<!-- ===== CONTROLS ===== -->
+<script>
+const SOUNDS = ["Gut", "Steel", "Wind", "Tine", "String"], TUNES = 3, MOST = 16;
+const unseen = (id, max) => ({ id, name: id, min: 0, max, def: 0, kind: "hidden" });
+const c = Lab.controls([
+  { id: "input_level", name: "Input", min: -24, max: 12, def: 0, unit: "dB", cc: 41 },
+  { id: "input_mute", name: "Mute", kind: "toggle", cc: 102, help: "Stops what comes in" },
+  ...Array.from({ length: TUNES }, (_, i) => ({ id: "play_" + (i + 1), name: ["Question", "Answer", "Both"][i], kind: "trigger", cc: 91 + i, help: ["Two bars that end up in the air. ", "The same rhythm as the question, and it comes home. ", "The question in one bar and the answer in the next, twice as fast. "][i] + "Starts at once: two bars of it, two of silence, round and round until End. While another is going, it changes to this one. " + (i + 1) + " on the keyboard" })),
+  { id: "roll", name: "Dice", kind: "trigger", cc: 82, help: "Throws a new question and its answer, in another key. If one is going, its new one starts at once, in a key close to the last. D on the keyboard" },
+  { id: "quiet", name: "End", kind: "trigger", cc: 84, help: "Takes it home, and stops. In the silence, it comes back on the next bar for an ending. E on the keyboard" },
+  { id: "hold", name: "Hold", kind: "trigger", cc: 71, help: "While it is held, the note the tune is on pulses, four times a beat. Let go, and the tune drops back in where it has got to. At the end of the two bars, or after End, it comes home and the home note pulses for as long as it is held. H on the keyboard" },
+  { id: "mood", name: "Mood", min: 1, max: 4, def: 2, cc: 51, help: "Four scales, dark at the bottom and bright at the top. The same melody goes into another one at once. Up and down on the keyboard" },
+  ...["Mixolydian", "Dorian", "Minor", "Phrygian"].map((name, i) => ({ id: "mood_" + (i + 1), name, kind: "trigger", cc: 61 + i, help: "Goes straight to " + name + ". A pad on the Launchpad" })),
+  { id: "level", name: "Level", min: -24, max: 12, def: 0, unit: "dB", cc: 22, help: "How loud the melody is" },
+  { id: "delay", name: "Delay", min: 0, max: 1, def: 0.35, unit: "%", cc: 23, help: "Echoes a dotted eighth apart, from side to side, on the riff and a little on the voice. Not on the deep note" },
+  { id: "reverb", name: "Reverb", min: 0, max: 1, def: 0.5, unit: "%", cc: 24, help: "The room that the riff and the voice are both in. In the middle it is about what each instrument had before" },
+  { id: "size", name: "Size", min: 0, max: 1, def: 0.5, unit: "%", cc: 25, help: "How big the room is, and how long it rings: small and short on the left, big and long on the right. Reverb is how much of it is heard" },
+  { id: "sound", name: "Instrument", labels: SOUNDS, def: 0, cc: 101, help: "Which instrument is heard. It changes at once, in the middle of a tune too. Stands in for unmuting a track" },
+  ...SOUNDS.map((name, i) => ({ id: "sound_" + (i + 1), name, kind: "trigger", cc: 31 + i, help: "Goes straight to " + name + ". A pad on the Launchpad" })),
+  { id: "fine", name: "Fine", kind: "toggle", cc: 99 },
+  unseen("ask", 1e7),
+  ...Array.from({ length: TUNES }, (_, t) => [unseen(`t${t}_head`, 1e12), ...Array.from({ length: MOST }, (_, i) => unseen(`t${t}_${i}`, 1e6))]).flat()
+]);
+</script>
+<script>
+// ---- the melody. Two bars, on eighths, thought of in places on the scale: 0 is home, 7 is home an octave up.
+const { KEYS12, SCALE_LIST, mod12, rootOf, ladder, pickOne, threeMelodies, inScale } = (() => {
+const KEYS12 = ["C","C#","D","Eb","E","F","F#","G","Ab","A","Bb","B"];
+const SCALE_LIST = [["Mixolydian", [0, 2, 4, 5, 7, 9, 10]], ["Dorian", [0, 2, 3, 5, 7, 9, 10]], ["Minor", [0, 2, 3, 5, 7, 8, 10]], ["Phrygian", [0, 1, 3, 5, 7, 8, 10]]];   // bright to dark, as Mood has them
+const mod12 = v => ((v % 12) + 12) % 12, mod7 = v => ((v % 7) + 7) % 7;
+const rootOf = key => { const r = 48 + key; return r > 58 ? r - 12 : r; };
+const ladder = (key, scale) => { const r = rootOf(key), out = []; for (let o = -2; o < 4; o++) for (const s of SCALE_LIST[scale][1]) out.push(r + 12 * o + s); return out; };
+const pickOne = list => list[Math.floor(Math.random() * list.length)];
+// A sequencer riff, sparse and hypnotic: 4 to 7 notes in two bars, and mostly 4 to 6, on eighths and sixteenths with room between, from chord notes, the fourth and octaves, and never a walk up or down
+// the scale. Places: 0 is the root, 2 the third, 3 the fourth, 4 the fifth, 5 the sixth, 6 the seventh, 7 the octave, and 9 and 11 the third and fifth over it.
+const CELLS = [[0, 3, 6], [0, 3, 7], [0, 5, 6.5], [0, 2.5, 6], [0, 4.5, 7], [0, 3.5, 5], [0, 1.5, 6], [0, 2, 5.5], [0, 1.5, 5], [0, 4, 7], [0, 6, 7.5], [0, 3, 5.5], [0, 2.5, 7], [0.5, 4.5, 6], [1, 4, 6], [0.5, 3, 6], [1.5, 4, 7],
+  [0, 1.5, 3, 6], [0, 3, 4.5, 7], [0, 1.5, 5, 6.5], [0, 2, 5, 7], [0, 3, 5, 6], [0, 2.5, 4, 6.5], [0, 1.5, 4.5, 6], [0, 3, 6, 7.5], [0.5, 2, 4.5, 6], [1, 2.5, 5, 6.5], [1.5, 3, 5.5, 7],
+  [0, 1.5, 3, 4.5, 6], [0, 1, 3, 5, 6.5], [0, 1.5, 3, 5.5, 7], [0, 2, 3, 5, 6], [0, 3, 4, 6, 7], [0, 0.5, 3, 4.5, 6], [0, 1.5, 4, 5.5, 7.5], [0.5, 1.5, 3, 5, 6]];   // one bar's rhythm, in eighths. Now and then it is one that starts off the beat
+const SPARSE = [[0, 3, 8, 13], [0, 5.5, 11, 14], [1, 6, 9, 14], [0.5, 3, 8.5, 13], [0, 6, 9.5, 14], [1.5, 4.5, 11, 14], [0, 7, 8, 13.5], [0, 2.5, 10.5, 13]];   // two bars of a dub stab
+const FIVES = [0, 2, 3, 4, 6, 7, 9, 10, 11];   // minor pentatonic
+const any = list => pickOne(list), not = (list, ...x) => list.filter(v => !x.includes(v));
+// Each gives the note for the first, second, third place in the rhythm. runs: it goes on through bar two, where the others say bar one again.
+const RIFFS = {
+  Bounce() { const low = any([0, 0, 2, 4]), other = any([2, 3, 4, 6, 9]), turn = any([2, 3]); return { note: i => i === turn ? other : i % 2 ? low + 7 : low }; },   // between a note and its octave
+  Drive() { const a = any([0, 2, 4, 6, 7, 7, 9]), b = any(not(FIVES, a)), many = any([2, 2, 3]); return { note: i => i < many ? a : b }; },   // the same note again and again, then another
+  Chord() { const three = any([[0, 2, 4], [0, 4, 7], [2, 4, 7], [7, 4, 2], [7, 6, 4], [4, 7, 9], [9, 7, 4], [0, 7, 6], [7, 9, 6], [0, 5, 4], [7, 5, 4], [0, 3, 6], [7, 6, 3]]); return { note: i => three[i % 3] }; },   // round a chord
+  Answered() { const a = any([0, 4, 7]), b = any(not([2, 4, 6, 9, 11], a)), c = any(not([2, 3, 5, 6], b)); return { note: i => [a, b, a, c, a][i % 5] }; },   // always back to one note
+  Penta() { const at = [any([1, 2, 3, 4, 5, 6])]; while (at.length < 5) at.push(Math.max(0, Math.min(8, at[at.length - 1] + any([0, 1, -1, 2, -2, -2, 3, -3])))); return { note: i => FIVES[at[i % 5]] }; },   // a hook that jumps about on five notes
+  Octaves() { const low = any([0, 0, 4]), high = low + 7, order = any([[low, low, high], [low, high, high], [high, low, low], [low, high, low, low], [high, high, low]]); return { runs: true, note: i => order[i % order.length] }; },   // stabs, wide apart, going round against the bar
+  Arp() { const run = any([[0, 2, 4, 7, 9, 11], [0, 4, 7, 9, 7, 4], [11, 9, 7, 4, 2, 0], [0, 3, 6, 7, 10, 7], [11, 7, 9, 4, 7, 2], [0, 4, 2, 7, 4, 9], [7, 4, 9, 7, 11, 9], [9, 6, 7, 4, 6, 2]]), from = any([0, 0, 1]); return { runs: true, note: i => run[(i + from) % run.length] }; },   // up or down over the two bars
+  Pedal() { const low = any([0, 0, 7]), tops = [0, 0, 0].map(() => any(not([2, 4, 6, 7, 9, 11], low))), first = any([0, 1]); return { runs: true, note: i => (i + first) % 2 ? tops[(i >> 1) % 3] : low }; },   // one note held to, and another that moves over it
+  Threes() { const a = any([0, 4, 7]), b = any(not(FIVES, a)), c = any(not(FIVES, a, b)); return { runs: true, note: i => [a, b, c][i % 3] }; },   // three notes going round, so they fall somewhere new each time
+  Dub() { const a = any([0, 2, 4, 7]), b = any(not([2, 4, 6, 7, 9, 11], a)); return { sparse: true, runs: true, note: any([i => [a, a, b, a][i % 4], i => [a, b, a, b][i % 4], i => [a, b, b, a][i % 4], i => [a, a, a, b][i % 4]]) }; }   // four notes in two bars, and a lot of air
+};
+const walks = p => p.some((v, i) => i > 1 && Math.abs(v - p[i - 1]) === 1 && v - p[i - 1] === p[i - 1] - p[i - 2]);
+const notesOf = ({ at, p }) => at.map((x, i) => ({ b: x, p: p[i], edge: i === 0 || i === at.length - 1, f: Math.min(0.9, (x % 8 === 0 ? 0.8 : x % 4 === 0 ? 0.7 : x % 1 ? 0.62 : 0.6) + ((at[i + 1] ?? 16) - x >= 4 ? 0.08 : 0)) }));
+// At double speed, sixteenths would be a blur: of two so close the first is kept, but the last of all always is.
+const twice = (notes, from) => notes.reduce((out, n, i) => { const b = from + n.b / 2; if (out.length && b - out[out.length - 1].b < 0.5) { if (i < notes.length - 1) return out; if (out.length > 1) out.pop(); } return [...out, { ...n, b }]; }, []);
+// Bar two's rhythm: bar one's, or with a note fewer, one more, or one that has moved. It ends in time for its last note to be heard before the silence.
+function second(cell) {
+  let c = cell.filter(x => x <= 6.5);
+  const how = any(["same", "same", "fewer", "fewer", "moved", "moved", "more"]), free = Array.from({ length: 14 }, (_, i) => i / 2).filter(x => c.every(y => Math.abs(x - y) >= 1)), inner = 1 + Math.floor(Math.random() * Math.max(1, c.length - 1));
+  if (how !== "same" && how !== "more" && c.length > 2) c = c.filter((_, i) => i !== inner);
+  if ((how === "more" || how === "moved") && free.length) c = [...c, any(free)].sort((a, b) => a - b);
+  return c;
+}
+// Ways home: the last one, two or three notes of the answer. The first is where home is, the root or the octave, and the rest is what is played.
+const HOMEWARD = [[0, [0]], [7, [7]], [7, [6, 7]], [7, [4, 7]], [0, [2, 0]], [7, [9, 7]], [0, [4, 0]], [7, [11, 7]], [0, [3, 2, 0]], [7, [10, 9, 7]]];
+function ways(p) {
+  return HOMEWARD.filter(([home, tail]) => {
+    const before = p[p.length - 1 - tail.length], kept = p.length - tail.length;
+    if (kept < 2 || before === tail[0] || Math.abs(before - tail[0]) > 5) return false;   // in the riff's own register
+    return tail.length > 1 ? tail[0] !== p[kept] || tail.length === 2 : [2, 4, 6].includes(((before % 7) + 7) % 7);   // straight home only from the third, fifth or seventh
+  }).map(([, tail]) => tail);
+}
+let lately = [], hooks = [], kinds = [];
+function threeMelodies() {
+  const kind = any(Object.keys(RIFFS).filter(k => !kinds.includes(k)));
+  for (;;) {   // rhythm and riff are thrown together, as some don't fit each other
+    const riff = RIFFS[kind](), late = Math.random() < 0.15, starts = list => list.filter(x => (x[0] > 0) === late), size = any([3, 3, 3, 3, 4, 4, 5]), cell = any(starts(CELLS).filter(x => x.length === size)), at = riff.sparse ? any(starts(SPARSE)) : [...cell, ...second(cell).map(x => x + 8)], says = at.join(), one = at.filter(x => x < 8).length;
+    if (at.length < 4 || at.length > 7 || at.length - one < 1 || lately.includes(says)) continue;
+    const p = at.map((x, i) => { if (riff.runs || i < one) return riff.note(i); const same = at.indexOf(x - 8); return riff.note(same < 0 ? i - one : same); }), n = p.length;
+    const q = p.slice(), before = q[n - 2]; q[n - 1] = any(not(before > 8 ? [6, 10, 11] : [3, 4, 4, 5, 6, 6], before));   // it hangs, on the fourth, fifth, sixth or seventh
+    const home = ways(q);
+    if (!home.length) continue;
+    const long = any([...new Set(home.map(t => t.length))]), tail = any(home.filter(t => t.length === long)), a = [...q.slice(0, n - tail.length), ...tail];
+    const goes = q.join();
+    // Few pitches, said again, is what makes it hypnotic. Only the arpeggio may have more than four.
+    if (walks(q) || walks(a) || new Set(q).size < 2 || new Set(q).size > (kind === "Arp" ? 6 : 4) || hooks.includes(goes)) continue;
+    lately = [...lately, says].slice(-8); hooks = [...hooks, goes].slice(-20); kinds = [...kinds, kind].slice(-3);
+    const asks = notesOf({ at, p: q }), reply = notesOf({ at, p: a });
+    return { kind, tunes: [asks, reply, [...twice(asks, 0), ...twice(reply, 8)]] };   // Both: each in one bar, at twice the speed
+  }
+}
+// The places of a melody in one of the scales. Phrygian is minor but for its second, so there the sixth goes up to the second over the octave, or the two would sound the same.
+function inScale(notes, scale) {
+  return notes.map(n => ({ ...n, pl: 21 + n.p + (scale === 3 && mod7(n.p) === 5 ? 3 : 0) }));
+}
+return { KEYS12, SCALE_LIST, mod12, rootOf, ladder, pickOne, threeMelodies, inScale };
+})();
+</script>
+
+<!-- ===== WIRING ===== -->
+<script>
+Lab.look({ readable: true, fader: { track: 62, cap: [58, 43] } });
+const put = (id, part) => { document.getElementById(id).append(part.el); return part; };
+put("input", Lab.input(c)); put("fineButton", Lab.ccSwitch()); put("fineButton", Lab.fineButton(c.fine));
+const out = put("output", Lab.output());
+const seen = { beat: 0, bar: 0, tune: 0, running: false, round: 0, playing: false, waiting: false, note: -1, notes: [] };
+const tunes = Array(TUNES).fill(null);
+const keys = {};
+let shown = 0;   // the melody that was chosen last
+for (const [id, colour, lit] of [...Array.from({ length: TUNES }, (_, i) => ["play_" + (i + 1), "#6fcf5a", () => (seen.running || seen.waiting) && shown === i]), ["roll", "#f2d23a"], ["hold", "#ff9a3c"], ["quiet", "#ff5a4c"]]) {
+  keys[id] = put("melody", Lab.key(c[id], { symbol: "stop", width: 118, ...(lit ? { lit } : {}) }));
+  const dot = document.createElement("i"); dot.className = "us-dot"; dot.style.background = colour; keys[id].el.querySelector(".key-face").append(dot);   // its pad's colour on the Launchpad
+}
+const tall = document.createElement("div"); tall.className = "controls faders us-fade"; document.getElementById("shape").append(tall); tall.append(Lab.fader(c.mood).el);
+const marks = document.createElement("div"); marks.className = "us-marks"; document.getElementById("shape").append(marks);
+let settles = 0;
+const toMood = i => { c.mood.setScaledValue(4 - i); clearTimeout(settles); mood(); lights(); };   // straight there
+const names = SCALE_LIST.map(([name], i) => { const b = document.createElement("button"); b.type = "button"; b.textContent = name; b.addEventListener("click", () => { toMood(i); }); marks.append(b); return b; });
+put("instrument", Vintage.slide(c.sound, { width: 74 }));
+for (const id of ["level", "delay", "reverb", "size"]) put("instrument", Vintage.dial(c[id], { size: 84 }));
+document.querySelectorAll(".pane").forEach(pane => Vintage.screws(pane, { size: 15 }));
+
+// ---- the melodies: three at a time, in the scale that Mood is on.
+let song = null, version = 0, asked = 0, usedKeys = [];
+const KEPT = "undersong-used-keys";   // so that opening the page again doesn't start in the same key
+try { usedKeys = JSON.parse(localStorage.getItem(KEPT)) ?? []; } catch {}
+const scaleNow = () => 4 - Math.max(1, Math.min(4, Math.round(c.mood.getScaledValue())));   // its place in SCALE_LIST: bright at the top
+const other = (n, used) => pickOne(Array.from({ length: n }, (_, i) => i).filter(i => !used.includes(i)));
+const CLOSE = [5, 7, 3, 9];   // while a melody is going, Dice stays close: up or down a fourth, or a minor third
+const closeTo = (key, used) => pickOne(CLOSE.map(up => (key + up) % 12).filter(k => !used.includes(k)));
+function send(slot) {
+  const T = tunes[slot];
+  T.notes.forEach((n, i) => c[`t${slot}_${i}`].setScaledValue(4 * n.b * 1e4 + n.pl * 100 + Math.round(n.f * 99)));
+  T.head = ++version * 1e5 + T.notes.length * 1000 + T.key * 10 + T.scale;
+  c[`t${slot}_head`].setScaledValue(T.head);
+}
+function roll() {
+  const made = threeMelodies(), lately = usedKeys.slice(-3);
+  song = { key: seen.running && song ? closeTo(song.key, lately) : other(12, lately), scale: scaleNow(), kind: made.kind };
+  usedKeys = [...usedKeys, song.key].slice(-8);
+  try { localStorage.setItem(KEPT, JSON.stringify(usedKeys)); } catch {}
+  made.tunes.forEach((tune, i) => {
+    const was = tunes[i];
+    tunes[i] = { tune, notes: inScale(tune, song.scale), key: song.key, scale: song.scale, before: was && seen.playing && i === seen.tune ? turning() ? was.before : { notes: was.notes, key: was.key, scale: was.scale } : null };
+    send(i);
+  });
+}
+// Mood: every melody again, on the same places of the scale that the slider is on and in the same key.
+function mood() {
+  names.forEach((b, i) => b.classList.toggle("us-on", i === scaleNow()));
+  if (!song || song.scale === scaleNow()) return;
+  const waits = turning();
+  song.scale = scaleNow();
+  tunes.forEach((T, slot) => { T.before = slot === seen.tune && seen.playing ? waits ? T.before : { notes: T.notes, key: T.key, scale: T.scale } : null; T.scale = song.scale; T.notes = inScale(T.tune, T.scale); send(slot); });
+  lights(); draw();
+}
+const ask = what => { asked = (asked + 1) % 99999; c.ask.setScaledValue(asked * 20 + what); };   // 0 to 7 a melody, 10 End
+const pressed = (id, what) => c[id].valueChangedEvent.addListener(() => { if (c[id].isOn()) { wake(); what(); } });
+c.mood.valueChangedEvent.addListener(() => { clearTimeout(settles); settles = setTimeout(mood, 130); });   // the Launchpad's fader slides to where it is pressed: only where it stops counts
+const start = i => { shown = i; ask(i); for (let k = 1; k <= TUNES; k++) keys["play_" + k].show(); draw(); };
+for (let i = 0; i < TUNES; i++) pressed("play_" + (i + 1), () => start(i));
+pressed("roll", () => { roll(); if (seen.running) ask(shown); draw(); });
+for (let i = 0; i < 4; i++) pressed("mood_" + (i + 1), () => toMood(i));
+SOUNDS.forEach((_, i) => pressed("sound_" + (i + 1), () => c.sound.setScaledValue(i)));
+pressed("quiet", () => ask(10));
+
+// The browser lets sound start only after a click or a key on the computer, so the first one of those does it, without a sound.
+const bar = what => document.querySelector(`.sketch-bar [data-do="${what}"]`);
+let dumb = false, waking = false;
+const makeSource = AudioContext.prototype.createBufferSource;
+AudioContext.prototype.createBufferSource = function () { const s = makeSource.call(this); if (dumb) { dumb = false; s.start = () => {}; s.stop = () => {}; } return s; };
+function wake() {
+  if (seen.awake || waking || !navigator.userActivation?.hasBeenActive) return;
+  waking = true;
+  if ([...document.querySelectorAll(".sketch-bar button")].some(b => b.classList.contains("active"))) return;
+  dumb = true;
+  bar("test-voice").click();
+  const wait = setInterval(() => { if (bar("test-voice").classList.contains("active")) { clearInterval(wait); bar("stop").click(); } }, 15);
+}
+document.addEventListener("pointerup", () => setTimeout(wake, 0));
+window.addEventListener("keyup", e => { if (e.key.toLowerCase() === "h") c.hold.setNormalisedValue(0); });
+window.addEventListener("blur", () => c.hold.setNormalisedValue(0));
+const typed = { 1: "play_1", 2: "play_2", 3: "play_3", d: "roll", e: "quiet" };
+window.addEventListener("keydown", e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const key = e.key.toLowerCase();
+  if (key === "arrowup" || key === "arrowdown") { e.preventDefault(); toMood(Math.max(0, Math.min(3, scaleNow() + (key === "arrowup" ? -1 : 1)))); }
+  if (key === " ") { e.preventDefault(); if (!e.repeat) { wake(); start(shown); } return; }
+  if (key === "h") { e.preventDefault(); if (!e.repeat) { wake(); c.hold.setNormalisedValue(1); } return; }
+  if (!(key in typed)) return;
+  e.preventDefault(); document.activeElement?.blur?.();
+  if (e.repeat) return;
+  c[typed[key]].setNormalisedValue(1); setTimeout(() => c[typed[key]].setNormalisedValue(0), 90);
+});
+
+// ---- the Launchpad's lights. Its own port, not the DAW one. The layout is rig-ctl's layouts/launchpad-mini-mk3/undersong.json.
+const PAD_CH = 8;
+let pads = [], padSays = "";
+const turning = () => seen.playing && !seen.ending && !!tunes[seen.tune]?.before && seen.head !== tunes[seen.tune].head;   // a new scale waits for its bar
+function lights() {
+  const blink = Math.floor(performance.now() / 140) % 2 ? 127 : 0, ends = seen.waiting && seen.wantEnd;   // what was pressed flashes until its bar comes
+  const going = seen.playing || seen.beat % 1 < 0.5 ? 127 : 0;   // white all through the melody, and on each beat of the silence, so he can count himself in
+  const now = [...tunes.map((_, i) => [91 + i, i !== shown ? 0 : seen.waiting && !ends ? blink : seen.running ? going : 0]), [84, ends ? blink : seen.ending ? 127 : 0], ...SOUNDS.map((_, i) => [31 + i, c.sound.getScaledValue() === i ? 127 : 0]), ...names.map((_, i) => [61 + i, scaleNow() === i ? 127 : 0])];
+  const mark = JSON.stringify(now);
+  if (mark === padSays) return;
+  padSays = mark;
+  for (const port of pads) for (const [cc, v] of now) port.send([0xb0 + PAD_CH - 1, cc, v]);
+}
+navigator.requestMIDIAccess?.().then(access => {
+  const find = () => {
+    const was = pads.length;
+    pads = [...access.outputs.values()].filter(p => /launchpad|lpmini/i.test(p.name) && !/daw/i.test(p.name) && p.state === "connected");
+    if (pads.length && !was) { padSays = ""; lights(); }
+    draw();
+  };
+  access.addEventListener("statechange", find); find();
+}, () => {});
+// A pad goes back to its own colour when it is let go, so its light is said again.
+for (const id of ["play_1", "play_2", "play_3", "roll", "quiet", "mood_1", "mood_2", "mood_3", "mood_4", ...SOUNDS.map((_, i) => "sound_" + (i + 1))]) c[id].valueChangedEvent.addListener(() => { if (!c[id].isOn()) setTimeout(() => { padSays = ""; lights(); }, 160); });
+
+// ---- the screen
+const canvas = document.getElementById("screen"), g = canvas.getContext("2d"), W = canvas.width, H = canvas.height;
+const print = (text, x, y, size, colour, align = "left") => { g.font = `600 ${size}px "Barlow Semi Condensed", sans-serif`; g.fillStyle = colour; g.textAlign = align; g.fillText(text, x, y); };
+let dinged = 0, dingAt = 0;
+const noteName = m => KEYS12[mod12(m)] + (Math.floor(m / 12) - 1);
+function draw() {
+  const L = 70, R = W - 70, U = tunes[seen.running || seen.playing ? seen.tune : shown], T = turning() ? { ...U, ...U.before } : U, coming = seen.waiting && !seen.wantEnd, both = U === tunes[2];
+  g.fillStyle = "#0c0f10"; g.fillRect(0, 0, W, H);
+  const says = !seen.awake ? "Click to start" : seen.ending && !seen.hold ? "Bringing it home" : seen.wantEnd ? "End is next" : coming ? "Coming in on the next bar" : seen.hold ? `Holding ${noteName(seen.hold)}` : turning() ? SCALE_LIST[song.scale][0]
+    : seen.running ? seen.playing ? `${c["play_" + (shown + 1)].name}, bar ${seen.round} of 2` : `Silence, bar ${Math.max(1, seen.round - 2)} of 2` : "Press Question, Answer or Both";
+  print(says, L, 92, 68, seen.playing ? "#ffcf85" : seen.waiting ? "#ff9a4c" : "#f2e6c9");
+  print(`${song.kind}   ${KEYS12[song.key]} ${SCALE_LIST[song.scale][0]}`, R, 86, 54, "#6fcfe6", "right");
+  // The melody: across is time, up is pitch.
+  const top = 150, low = 566;
+  g.strokeStyle = "#2b3133"; g.lineWidth = 3; g.strokeRect(L, top, R - L, low - top);
+  if (seen.ending) {
+    const m = seen.ending.map(e => e[1]), lo = Math.min(...m) - 2, hi = Math.max(...m) + 2, X = q => L + 90 + (R - L - 180) * q / seen.span, Y = v => low - 40 - (low - top - 110) * (v - lo) / (hi - lo);
+    for (let b = 0; b <= seen.span; b++) { g.fillStyle = (b + seen.off) % 4 ? "#1d2224" : "#54492f"; g.fillRect(X(b) - 2, top, 4, low - top); }
+    g.strokeStyle = "#54492f"; g.lineWidth = 6; g.beginPath(); seen.ending.forEach(([q, v]) => g.lineTo(X(q), Y(v))); g.stroke();
+    seen.ending.forEach(([q, v], i) => { const last = i === seen.ending.length - 1, lit = seen.note === i; g.fillStyle = lit ? "#fff1cf" : last ? "#6fcf9a" : "#ffb53a"; g.beginPath(); g.arc(X(q), Y(v), last ? 46 : lit ? 36 : 27, 0, 7); g.fill(); print(noteName(v), X(q), Y(v) - (last ? 62 : 44), last ? 48 : 40, "#c9b78f", "center"); if (last) print("home", X(q) + 70, Y(v) + 14, 44, "#6fcf9a"); });
+  } else {
+    const rungs = ladder(T.key, T.scale), own = T.notes, now = seen.playing && !seen.ending && seen.notes.length === own.length ? seen.notes : own.map(n => n.pl), m = own.map(n => rungs[n.pl]).concat(now.map(p => rungs[p])), lo = Math.min(...m) - 2, hi = Math.max(...m) + 2;
+    const X = b => L + 90 + (R - L - 180) * b / 16, Y = v => low - 40 - (low - top - 110) * (v - lo) / (hi - lo);
+    for (let b = 0; b <= 16; b += 2) { g.fillStyle = b % 8 ? "#1d2224" : "#54492f"; g.fillRect(X(b) - 2, top, 4, low - top); }
+    if (both) ["question", "answer"].forEach((what, i) => print(what, X(8 * i + 8) - 64, top + 46, 38, "#7d7360", "right"));
+    const hit = seen.dings !== dinged; if (hit) { dinged = seen.dings; dingAt = performance.now(); }
+    if (seen.hold && seen.playing) { g.fillStyle = "#8d8371"; g.fillRect(X(seen.into * 2) - 3, top, 6, low - top); }   // where the tune has got to, unheard
+    own.forEach((n, i) => {
+      const moved = now[i] !== n.pl, lit = seen.playing && seen.note === i, x = X(n.b), y = Y(rungs[now[i]]);
+      if (moved) { g.strokeStyle = "#7d6a45"; g.lineWidth = 5; g.beginPath(); g.arc(x, Y(rungs[n.pl]), 20, 0, 7); g.stroke(); }
+      g.fillStyle = lit ? "#fff1cf" : moved ? "#6fcf9a" : "#ffb53a"; g.beginPath(); g.arc(x, y, lit ? seen.hold && performance.now() - dingAt < 110 ? 50 : 36 : 27, 0, 7); g.fill();
+      print(noteName(rungs[now[i]]), x, y - 44, 40, lit ? "#fff1cf" : "#c9b78f", "center");
+    });
+  }
+  // Two bars of melody, two of silence.
+  const y = 616, wide = (R - L) / 4;
+  for (let i = 0; i < 4; i++) {
+    const here = seen.running && !seen.wantEnd && !seen.waiting && i === seen.round - 1;
+    g.fillStyle = i > 1 ? here ? "#6b6455" : "#1f2426" : here ? "#ffb53a" : seen.running ? "#5d4a2c" : "#2f2a22"; g.fillRect(L + i * wide + 5, y, wide - 10, 66);
+    print(i > 1 ? "Silence" : "Melody", L + i * wide + 26, y + 48, 40, here ? i > 1 ? "#f2e6c9" : "#1a1206" : "#c9b78f");
+    if (here) { g.fillStyle = "#fff1cf"; g.fillRect(L + (i + (seen.beat % 4) / 4) * wide, y - 8, 6, 82); }
+  }
+  print(`${c.sound.text()}, 88 BPM`, L, 766, 44, "#c9b78f");
+  [["#6fcf5a", "Melodies"], ["#f2d23a", "Dice"], ["#ff9a3c", "Hold"], ["#ff5a4c", "End"]].forEach(([colour, name], i) => { const x = 960 + i * 270; g.fillStyle = colour; g.fillRect(x, 734, 38, 38); print(name, x + 52, 768, 44, "#c9b78f"); });
+  print(pads.length ? "Launchpad connected" : "No Launchpad yet", R, 766, 44, pads.length ? "#6fcf9a" : "#8d8371", "right");
+}
+roll(); mood();
+document.fonts.ready.then(draw);
+for (const id of ["sound"]) c[id].valueChangedEvent.addListener(() => { draw(); lights(); });
+
+Lab.fit(document.getElementById("panel"), 40, 60);
+Lab.check();
+Lab.sketch(c, (said, peak) => {
+  out.hit(peak.out);
+  const first = !seen.awake; seen.awake = true; if (first) { document.body.classList.add("us-awake"); document.getElementById("start").remove(); }
+  if (said.state) {
+    const was = seen.running || seen.waiting;
+    Object.assign(seen, said.state);
+    if (was !== (seen.running || seen.waiting)) tunes.forEach((_, i) => keys["play_" + (i + 1)].show());
+    lights();
+  }
+  draw();
+}, { test: ["voice"] });
+</script>
+
+<!-- ===== SOUND ===== -->
+<script type="text/sound" id="sound">
+// Three instruments, just as they are in their own sketches, each shut in a box of its own.
+const FENCE = (() => {
+// A Karplus string whose loop is one cycle of the note, N steps long, read by a clock that sets the pitch. Every time round
+// (hop), the loop is taken apart into its harmonics by an FFT, each harmonic is changed a little, and it is put back.
+// Between hops the sound crosses from the loop as it was to the loop as it is now, so nothing clicks.
+const N = 1024, TOP = 320, WIRES = 4, BARS = 32, MOST = 12, TAU = 2 * Math.PI;
+const SCALES = [[0, 2, 4, 5, 7, 9, 11], [0, 2, 3, 5, 7, 8, 10], [0, 2, 3, 5, 7, 9, 10], [0, 1, 3, 5, 7, 8, 10], [0, 2, 4, 7, 9], [0, 3, 5, 7, 10], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]];
+// The voices. Wire is the first one, approved by ear: it has none of what follows, and must not change.
+//   slope: how fast the harmonics fall off as it is plucked (2 is a corner in a string, less is harder). place: where it is plucked.
+//   soft, hard: where its brightness ends, in Hz, for the softest and the hardest pluck. only: which harmonics it has, and how much
+//   of each, when it isn't a string. level, scrape: how loud, and how much of the plectrum is heard. ring: times Ring.
+//   dull: how much sooner the high ones die (times Lean's). climb: how much of what the low ones lose goes up instead of away.
+//   bend: how far the upper ones are from exact. twin: a second set of the same harmonics, cents higher, this much of the
+//   whole, dying this much more slowly: a string moves two ways at once, and that is why a real one shimmers and then lingers.
+//   pull: how far a hard pluck starts sharp. body: what it is mounted on, [Hz, width, how much], the same for every note.
+const VOICES = [
+  null,
+  // holds: past Ring's start (5 s), Ring reaches further than it does for the others, as a gut string is short to begin with.
+  // Gut, from published measurements. gut: how each harmonic dies, h times the note: a steady loss into the box, air (the square root
+  // of h), and loss inside the string itself (h cubed), which is small until it is suddenly everything. For a 0.9 mm gut string, 65 cm
+  // long, by the loss model of Woodhouse and Lynch-Aird, Choosing Strings for Plucked Musical Instruments (2019): stiffness 6 GPa,
+  // loss 0.04, 1320 kg/m3. slope 1 is the push a plucked string gives its bridge. The box: air near 100 Hz, top near 230 (Richardson and others, IOA).
+  { slope: 1, place: 0.2, soft: 1000, hard: 3600, level: 1, scrape: 0.3, box: 1, ring: 0.42, holds: 0.65, gut: [1, 0.27, 0.001], dull: 1, climb: 0, bend: 0, twin: [0.4, 0.1, 1], pull: 0.006,
+    body: [[100, 30, 0.35], [230, 60, 0.7], [420, 120, 0.45], [900, 500, 0.4]] },
+  // Buzz, after a tanpura. law: how each harmonic dies, h times the note: 1, h and h cubed, from the string losses in van Walstijn,
+  // Bridges and Mehes, A Real-Time Synthesis Oriented Tanpura Model (DAFx 2016), so the note rings long and the top goes first.
+  // band: the string keeps brushing its bridge, which makes a bright band that starts high and slides down: from this many times the
+  // note to this many, how wide, how loud against the low harmonics, and seconds to slide and to grow. Those are by ear.
+  { slope: 1.25, place: 0.09, soft: 1500, hard: 6500, level: 0.95, scrape: 0.45, ring: 1.5, law: [0.968, 0.033, 0.00025], band: [30, 6, 0.32, 0.24, 0.75, 0.16],
+    dull: 1, climb: 0, bend: 0.000018, twin: [1.1, 0.25, 0.85], pull: 0.006,
+    body: [[310, 120, 0.5], [900, 350, 0.7], [2400, 900, 0.6]] },
+  // Bar: its overtones die 4 and 10 times as fast as the note (Bork), and the third is a little under 10, which players liked best.
+  { slope: 0, place: 0.5, soft: 500, hard: 4200, only: { 1: 1, 4: 0.42, 10: 0.2 }, ratio: { 1: 1, 4: 4, 10: 10 }, off: { 10: -0.12 }, level: 1.5, scrape: 0.12, ring: 0.36, dull: 2.4, climb: 0, bend: 0, twin: [0.8, 0.25, 0.7], pull: 0, body: [] },
+  // A bell's partials aren't multiples of its note, so its loop is ten times as long: then they are all whole numbers. The note is
+  // Decays of the first five against the note: Rossing, The Acoustics of Bells (1984), as quoted by others. It sounds an octave up, as
+  // a bell whose octave partial is under 500 Hz is heard as two notes (Hibbert). The note is
+  // 10, the hum an octave under it 5, the minor third 12, the fifth 15, the octave 20. Each has its loudness, and how long it lasts.
+  { slope: 0, place: 0.5, soft: 1800, hard: 8500, under: 10, up: 2, only: { 5: 0.07, 10: 0.8, 12: 0.42, 15: 0.2, 20: 0.9, 25: 0.3, 27: 0.26, 30: 0.42, 42: 0.44, 54: 0.36, 68: 0.29, 83: 0.21, 99: 0.15 },
+    lasts: { 5: 3.3, 10: 1, 12: 0.72, 15: 0.38, 20: 0.5, 25: 0.16, 27: 0.15, 30: 0.14, 42: 0.1, 54: 0.075, 68: 0.055, 83: 0.042, 99: 0.034 },
+    level: 1, scrape: 0.5, metal: 1, ring: 1.7, dull: 0.25, climb: 0, bend: 0, twin: [0.6, 0.14, 0.9], pull: 0, body: [] }
+];
+// The metal round the bell, set off by the hammer: [Hz, seconds, how loud, where between left and right]. The same for every note,
+// as it is the frame that rings and not the bell, and each hit catches each part of it a little differently.
+const METAL = [[1340, 2.6, 0.011, -0.5], [2130, 2.1, 0.013, 0.4], [2870, 1.7, 0.010, -0.2], [3910, 1.3, 0.008, 0.6], [5230, 0.9, 0.006, -0.6]];
+// The knock on Gut's wooden box: the same kind of list, but low, and over so soon that it has no note of its own.
+const BOX = [[100, 0.4, 0.075, -0.1], [230, 0.2, 0.075, 0.15], [415, 0.12, 0.05, -0.2], [620, 0.08, 0.035, 0.2], [870, 0.05, 0.025, -0.1]];
+const LEVELS = [1, 1.0, 0.41, 1.42, 1.02];   // so the voices are about as loud as Wire. Set between two measures of loudness, and to be judged by ear
+const PANS = [-0.45, 0.15, -0.15, 0.45], FIRST = [0, 7, 12, 19];
+
+// Notes are semitones from the key's own note. A place in the scale is a whole number: 0 the key's note, 7 (or 5) its octave.
+const semisOf = (scale, place) => { const n = scale.length, up = Math.floor(place / n); return 12 * up + scale[place - n * up]; };
+function placeOf(scale, semis) {   // the nearest one in the scale
+  let best = 0, far = 1e9;
+  const about = Math.floor(semis / 12) * scale.length;
+  for (let p = about - 1; p <= about + scale.length; p++) { const d = Math.abs(semisOf(scale, p) - semis); if (d < far) { far = d; best = p; } }
+  return best;
+}
+
+// The three dials of each voice: how it is struck, what it is made of, what is round it. start is where the voice was judged and
+// liked, and there every dial changes nothing at all. TRIM is how many dB each takes off or adds at 0, 25, 50, 75 and 100% of its
+// travel, measured, so that turning one changes the sound and not the volume.
+const START = [[0.2, 0, 0], [0.5, 0.2, 0.5], [0.5, 0.5, 0.5], [0.5, 0.5, 0], [0.5, 0.35, 0.4]];
+const TRIM = [[[-1.06, -0.15, 0.24, 0.3, 0.58], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0]], [[1.21, 0.32, 0, -0.16, -0.1], [-0.85, 0.25, 1.48, 2.84, 4.24], [0.75, 0.39, 0, -1.88, -3.43]], [[0.55, 0.28, 0, -0.47, -1.34], [1.83, 1.14, 0, -1.95, -4.56], [-0.69, -0.52, 0, 1.24, 2.58]], [[0.44, 0.16, 0, -0.15, -0.37], [6.82, 2.97, 0, -2.42, -4.47], [0, -2.15, -3.75, -4.97, -5.93]], [[-0.59, -0.38, 0, 0.98, 2.55], [0.27, 0.08, -0.03, -0.07, -0.12], [0.57, 0.21, -0.13, -0.47, -0.87]]];
+function dress(kind, x) {
+  const b = VOICES[kind], from = START[kind], pow = Math.pow;
+  let trim = 0;
+  const at = (list, v) => { const p = Math.min(3.9999, Math.max(0, v * 4)), i = Math.floor(p); return list[i] + (list[i + 1] - list[i]) * (p - i); };
+  for (let i = 0; i < 3; i++) { const place = kind === 0 && i === 0 ? v => (v - 0.04) / 0.46 : v => v; trim += at(TRIM[kind][i], place(x[i])) - at(TRIM[kind][i], place(from[i])); }
+  const level = pow(10, trim / 20);
+  if (!b) return { level };
+  const d = x.map((v, i) => v - from[i]), harder = pow(2, (kind === 2 ? 3 : 5) * d[0]), out = { ...b, level: b.level * level, soft: b.soft * harder, hard: b.hard * harder, scrape: b.scrape * pow(2, 3.2 * d[0]) * level, mark: x.join() };
+  if (kind === 1) {   // Finger, Slack, Body
+    out.place = b.place * pow(2, -1.6 * d[0]);
+    out.pull = b.pull * pow(2, 4 * d[1]); out.gut = [b.gut[0], b.gut[1] * pow(2, 1.5 * d[1]), b.gut[2] * pow(2, 5 * d[1])]; out.settle = Math.min(0.985, 0.95 + 0.04 * Math.max(0, d[1])); out.ring = b.ring * pow(2, -0.9 * d[1]);
+    const much = x[2] / from[2]; out.body = b.body.map(([f, w, g]) => [f, w, g * much]); out.box = b.box * much * level; out.floor = 0.6 + 0.5 * Math.max(0, 1 - much);
+  } else if (kind === 2) {   // Pick, Rattle, Shimmer
+    out.place = b.place * pow(2, -1.6 * d[0]);
+    out.band = b.band.slice(); out.band[3] = b.band[3] * pow(x[1] / from[1], 2); out.band[4] = b.band[4] * pow(2, 3 * d[1]); out.band[1] = b.band[1] * pow(2, 1.4 * d[1]);
+    out.law = [b.law[0], b.law[1] * pow(2, -4 * d[1]), b.law[2] * pow(2, -5 * d[1])];
+    out.twin = [b.twin[0] * pow(2, 7 * d[2]), Math.min(0.5, b.twin[1] * x[2] / from[2]), b.twin[2]];
+  } else if (kind === 3) {   // Mallet, Wood, Tube
+    out.ring = b.ring * pow(2, 3 * d[1]) * (1 - 0.25 * x[2]); out.ratio = { 1: 1, 4: 4 * pow(2, -2 * d[1]), 10: 10 * pow(2, -3 * d[1]) };
+    out.tube = 1.6 * x[2];
+  } else {   // Hammer, Hum, Metal
+    out.only = { ...b.only, 5: b.only[5] * pow(x[1] / from[1], 0.6), 12: b.only[12] * pow(2, (d[1] > 0 ? 0 : 2.2) * d[1]), 15: b.only[15] * pow(2, (d[1] > 0 ? 0 : 2.2) * d[1]) };   // the hum itself no louder, or the tune drops into it
+    out.lasts = { ...b.lasts, 5: b.lasts[5] * pow(2, d[1]), 12: b.lasts[12] * pow(2, 1.5 * Math.min(0, d[1])), 15: b.lasts[15] * pow(2, 1.5 * Math.min(0, d[1])) };
+     for (const k in out.only) if (k > 30) out.only[k] *= pow(2, 3.4 * d[0]);
+    out.metal = b.metal * pow(x[2] / from[2], 1.3) * level;
+  }
+  return out;
+}
+
+function makeFFT(n) {
+  const cos = new Float64Array(n / 2), sin = new Float64Array(n / 2), rev = new Uint32Array(n);
+  for (let i = 0; i < n / 2; i++) { cos[i] = Math.cos(TAU * i / n); sin[i] = Math.sin(TAU * i / n); }
+  for (let i = 0; i < n; i++) for (let b = 1; b < n; b *= 2) if (i & b) rev[i] |= n / 2 / b;
+  return (re, im, back) => {
+    for (let i = 0; i < n; i++) { const j = rev[i]; if (j > i) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+    for (let half = 1; half < n; half *= 2) {
+      const stride = n / 2 / half;
+      for (let start = 0; start < n; start += 2 * half) for (let k = 0; k < half; k++) {
+        const wr = cos[k * stride], wi = back ? sin[k * stride] : -sin[k * stride], a = start + k, b = a + half;
+        const x = re[b] * wr - im[b] * wi, y = im[b] * wr + re[b] * wi;
+        re[b] = re[a] - x; im[b] = im[a] - y; re[a] += x; im[a] += y;
+      }
+    }
+  };
+}
+
+function makeWire(pan) {
+  return {
+    was: new Float64Array(N), now: new Float64Array(N), fresh: new Float64Array(N),   // the loop before and after the last hop, and what has touched it since
+    re: new Float64Array(TOP + 1), im: new Float64Array(TOP + 1), re2: new Float64Array(TOP + 1), im2: new Float64Array(TOP + 1), kind: 0, age: 0, force: 0, base: 0, pull: 0, bodyAt: 0, body: new Float64Array(TOP + 1),                     // its harmonics
+    at: 0, pass: 0, passes: 1, hz: 0, touched: false, asleep: true, last: 0, level: 0,
+    left: Math.cos((pan + 1) * Math.PI / 4), right: Math.sin((pan + 1) * Math.PI / 4),
+    since: 0, peak: 0, hand: false, hit: 0, rocks: 0, turned: 0, held: 1, speed: 5, bend: 0, middle: 0, scrape: 0, scrapeFor: 0, scrapeGain: 0, semis: 0, next: null
+  };
+}
+
+function setup(lab, rate) {
+  const pair = () => ({ left: new Float32Array(128), right: new Float32Array(128) });
+  const s = {
+    lab, rate, hiss: 0, low: 0, duck: 0, reverb: lab.reverb(), mod: lab.modulation(), now: {}, wires: PANS.map(makeWire), dry: pair(), wet: pair(),
+    fft: makeFFT(N), xr: new Float64Array(N), xi: new Float64Array(N), hann: new Float64Array(N),
+    heard: new Float64Array(N), heardAt: 0, sinceHeard: 0, mouth: new Float64Array(N / 2).fill(0), spoke: false, voice: 0, slow: 0, soft: 0,
+    mags: new Float64Array(TOP + 1), goal: new Float64Array(TOP + 1), block: 0, seed: 20261224, turn: 0, own: 8128, voices: VOICES.slice(), worn: [], key: 0, was: {}, slots: new Array(8).fill(0),
+    // The theme: what was played, how far Change has taken each note from it (in places of the scale), and where playing has got to.
+    theme: [], off: [], learning: false, taking: [], clock: 0, playing: -1, from: 0, step: 0, saved: 0, begun: false,
+    spare: null, waiting: false, ending: false, between: false, hush: 0, due: 0, timed: false, wasSync: false, host: { beat: 0, bpm: 120, barStart: 0, barBeats: 4 }
+  };
+  s.metal = [...METAL, ...BOX].map(([hz, , , side]) => ({ cos: Math.cos(TAU * hz / rate), sin: Math.sin(TAU * hz / rate), re: 0, im: 0, coming: 0, left: Math.sqrt(0.5 - side / 2), right: Math.sqrt(0.5 + side / 2) }));
+  s.wires.forEach((w, i) => { w.semis = FIRST[i]; });
+  for (let i = 0; i < N; i++) s.hann[i] = 0.5 - 0.5 * Math.cos(TAU * i / N);
+  // The browser is slow the first few times: get that over before anyone listens.
+  const w = makeWire(0), all = { ring: 1, lean: 0.5, stretch: 0.5, smear: 0.5, vowel: 0 }, none = {};
+  w.hz = 60;
+  for (let i = 0; i < 300; i++) { if (i % 20 === 0) pluck(s, w, 1, 0.2, 0.3); hop(s, w, all, none, i % 50 === 0); }
+  return s;
+}
+
+const chance = s => { s.seed = (s.seed * 1664525 + 1013904223) >>> 0; return s.seed / 4294967296; };
+
+// One touch of the plectrum: a bump on the wire, and the same upside down as far away as the plectrum is from the end.
+function tick(s, w, v, place, wide) {
+  const off = Math.round(place * N), begin = Math.ceil(w.at);
+  for (let i = 0; i < wide; i++) {
+    const h = v * (0.5 - 0.5 * Math.cos(TAU * (i + 0.5) / wide)), a = (begin + i) & (N - 1), b = (a + off) & (N - 1);
+    w.fresh[a] += h; w.fresh[b] -= h;
+  }
+  w.touched = true;
+}
+
+// A pluck: the wire pulled into a corner at the plectrum and let go, then the plectrum's own scrape.
+function pluck(s, w, force, place, pick) {
+  const corner = Math.max(8, place * N / 2), begin = Math.ceil(w.at), high = 0.42 * force * (1 - 0.45 * pick);
+  for (let i = 0; i < N; i++) {
+    const side = i < N / 2 ? 1 : -1, x = i < N / 2 ? i : N - i;
+    w.fresh[(begin + i) & (N - 1)] += side * high * (x < corner ? x / corner : (N / 2 - x) / (N / 2 - corner));
+  }
+  w.touched = true;
+  w.scrapeFor = Math.round(s.rate * (0.004 + 0.32 * pick * pick));
+  w.scrape = w.scrapeFor;
+  w.scrapeGain = force * (0.12 + 0.5 * pick);
+}
+
+// The other voices' pluck, made from its harmonics, so it is as bright as it was hit hard and never quite the same twice.
+function strike(s, w, force) {
+  const b = s.voices[w.kind], { xr, xi } = s, K = Math.min(TOP, Math.floor(16500 / w.hz)), begin = Math.ceil(w.at);
+  const place = Math.max(0.04, b.place + 0.05 * (chance(s) - 0.5)), edge = b.soft * Math.pow(b.hard / b.soft, force) * (0.92 + 0.16 * chance(s));
+  xr.fill(0); xi.fill(0);
+  let sum = 1e-9;
+  for (let k = 1; k <= K; k++) {
+    const x = k * w.hz / edge, size = (b.only ? b.only[k] ?? 0 : Math.sin(Math.PI * k * place) / Math.pow(k, b.slope)) / (1 + x * x);
+    xi[k] = -size;   // a sine each, so it starts from nothing
+    sum += size * size;
+  }
+  s.fft(xr, xi, true);
+  const high = 0.3 * b.level * LEVELS[w.kind] * (0.25 + 0.75 * force) * (0.95 + 0.1 * chance(s)) / Math.sqrt(sum);
+  for (let i = 0; i < N; i++) w.fresh[(begin + i) & (N - 1)] += high * xr[i];
+  w.touched = true;
+  w.scrapeFor = w.scrape = Math.round(s.rate * (0.003 + 0.006 * force));
+  w.scrapeGain = b.scrape * force * 0.5;
+  w.pull = b.pull * force;
+  w.age = 0;
+  w.force = force;
+  if (b.box) BOX.forEach(([, , much], i) => { s.metal[METAL.length + i].coming += b.box * much * (0.1 + 0.9 * force) * (0.85 + 0.3 * chance(s)); });
+  if (b.metal) METAL.forEach(([, , much], i) => { s.metal[i].coming += b.metal * much * (0.15 + 0.85 * force) * (0.6 + 0.8 * chance(s)); });
+}
+
+// Vibrato, on the newest note only: the hand that rocks the string has gone when the next one is played. It starts a moment after the pluck and swells,
+// so quick notes get less and long ones bloom, and its speed is each note's own and steady. It goes as far above the note as below,
+// as when a finger rocks along the string. HAND is how much each voice takes: a bar and a bell can't bend.
+// What makes it sound like a string and not a synthesizer is that a real box answers every frequency differently, so as the pitch moves
+// each harmonic gets louder and quieter by its own amount (Henry, McGill, 2021, on a cello; Maher and Beauchamp, 1990, found it for singers). GRAIN is that uneven box: how
+// loud it is, in dB, at places GRAIN_STEP cents apart, a peak and a dip in turn, so that no harmonic sits still. The same for every note, and the first harmonic takes half. Only its change from the note's own pitch is heard, so with
+// no vibrato it does nothing at all. The amount is by ear.
+const STOP_SECONDS = 0.35;
+const HAND = [0.5, 1, 0.4, 0, 0], VIB_CENTS = 15, GRAIN_STEP = 45, GRAIN_DB = 8;
+const GRAIN = (() => { let seed = 5150; return Float64Array.from({ length: 256 }, (_, i) => (seed = (seed * 1664525 + 1013904223) >>> 0, (i & 1 ? 1 : -1) * (0.4 + 0.6 * seed / 4294967296))); })();
+function grain(hz) {
+  const x = 1200 * Math.log2(hz / 40) / GRAIN_STEP, i = Math.floor(x), f = x - i, a = GRAIN[i & 255], b = GRAIN[(i + 1) & 255];
+  return GRAIN_DB * (a + (b - a) * f * f * (3 - 2 * f));
+}
+// Math.hypot makes rubbish for the browser to clear away on every call, and this is called for every harmonic.
+const length = (a, b, c = 0, d = 0, e = 0, f = 0) => Math.sqrt(a * a + b * b + c * c + d * d + e * e + f * f);
+// How long a note takes to fall 60 dB.
+const ringOf = (w, ring, b) => Math.max(0.05, ring) * (b ? b.ring * Math.pow(147 / (w.hz * (b.under ?? 1)), 0.35) * (b.holds ? Math.pow(Math.max(1, ring / 5), b.holds) : 1) : 1);
+function rock(s, w, amount, dt, ring) {   // cents, for the next dt seconds
+  w.since += dt;
+  w.peak = Math.max(w.peak, w.level);
+  const t = Math.max(0, Math.min(1, (w.since - 0.12) / 0.5)), swell = t * t * (3 - 2 * t), left = w.peak > 0 ? Math.min(1, 60 * w.level / w.peak, 60 * Math.pow(10, -3 * w.since / ringOf(w, ring, w.kind ? s.voices[w.kind] : null))) : 0;   // and by the note's own time, as a voice can keep the string going long after it
+  const want = w.hand ? amount * HAND[w.kind] * swell * left * (0.6 + 0.4 * w.hit) : 0;
+  w.rocks += (want - w.rocks) * (1 - Math.exp(-dt / 0.08));
+  if (w.rocks < 0.001) { w.rocks = 0; w.turned = 0; return 0; }
+  w.turned = (w.turned + dt * w.speed) % 1;
+  return VIB_CENTS * w.rocks * Math.sin(TAU * w.turned);
+}
+
+// What the FFT does to a wire each time round.
+function hop(s, w, v, c, plain) {
+  const { xr, xi, fft } = s, b = plain || !w.kind ? null : s.voices[w.kind], under = b?.under ?? 1, dt = w.passes / w.hz / (under > 1 ? 8 : 1), K = Math.min(TOP, Math.floor(16500 / w.hz));
+  const { re2, im2 } = w, part = b ? b.twin[1] : 0;
+  if (w.touched) {
+    for (let i = 0; i < N; i++) { xr[i] = w.fresh[i]; xi[i] = 0; w.was[i] = w.now[i] + w.fresh[i]; w.fresh[i] = 0; }
+    fft(xr, xi, false);
+    if (under > 1) for (let k = 1; k <= K; k++) if (!b.only[k]) xr[k] = xi[k] = 0;
+    for (let k = 1; k <= K; k++) { w.re[k] += (1 - part) * 2 / N * xr[k]; w.im[k] += (1 - part) * 2 / N * xi[k]; }
+    if (b) for (let k = 1; k <= K; k++) { re2[k] += part * 2 / N * xr[k]; im2[k] += part * 2 / N * xi[k]; }
+    w.touched = false;
+    w.asleep = false;
+  } else w.was.set(w.now);
+  if (w.asleep) return;
+
+  const ring = ringOf(w, v.ring, b), lean = v.lean, high = Math.max(0, -lean) * (b ? b.dull : 1), low = Math.max(0, lean * (b?.law ? 0.25 : 1), b ? b.climb : 0),   // Buzz has little under its band to spare, so Lean takes less of it
+    base = 6.91 * dt / ring;
+  const bent = 0.003 * (w.kind ? 0 : v.stretch * v.stretch) + (b ? b.bend : 0), apart = b ? Math.pow(2, b.twin[0] / 1200) - 1 : 0, smear = 1.5 * (w.kind ? 0 : v.smear * v.smear) * Math.sqrt(Math.min(1, dt / 0.009));
+  let power = 0, goals = 0;
+  let climbing = 0;   // leaning up, what a low harmonic loses goes to the next one above, so the note climbs instead of only fading
+  // Buzz's band: where it has got to, and how loud, from the low harmonics that feed it.
+  let centre = 1e9, wide = 0, feeds = 0;
+  const fades = b?.band ? 1.1 : 0;
+  if (b?.band) {
+    const [from, to, across, much, slides, grows] = b.band, note = w.hz;
+    w.age += dt;
+    const first = Math.min(from, 4600 / note), last = Math.min(to, 1500 / note + 1);
+    centre = last + (first - last) * Math.exp(-w.age / slides);
+    wide = Math.max(1.2, centre * across);
+    feeds = much * (1 - Math.exp(-w.age / grows)) * length(w.re[1], w.im[1], w.re[2], w.im[2], w.re[3], w.im[3]) * (0.5 + 1.4 * w.force);
+  }
+  const shaping = !plain && s.spoke && v.vowel > 0.001;
+  for (let k = 1; k <= K; k++) {
+    if (under > 1 && !b.only[k]) continue;
+    const hz = k * w.hz, h = k / under;   // h: how many times the note it is
+    let gain, turn = 0;
+    if (plain) gain = Math.exp(-base) * Math.pow(Math.max(0, Math.cos(Math.PI * hz / s.rate)), w.passes);
+    else {
+      const up = low * Math.min(1, h / 2.5) / (1 + Math.pow(h / 7, 3));
+      const across = 6 * high * Math.pow(w.hz / 1500, 1.3);
+      gain = b?.ratio ? Math.exp(-base * ((1 + across) * (k === 1 ? 1 : (b.ratio[k] ?? 10) * Math.pow(2, -1.2 * (lean + 0.35))) + 9 * low * Math.min(1, h / 2.5) / (1 + Math.pow(h / 7, 3))))
+        : b?.law ? Math.exp(-base * (b.law[0] + b.law[1] * h + b.law[2] * (0.3 + 2 * high) * h * h * h + 0.4 * up + fades * Math.max(0, h - centre - 1.5 * wide)))
+        : b?.gut ? Math.exp(-base * (b.gut[0] + b.gut[1] * Math.sqrt(h) + b.gut[2] * (0.3 + 2 * high) * h * h * h + 0.7 * up))
+        : Math.exp(-base * (1 + 6 * high * Math.pow(hz / 1500, 1.3) + 9 * low * Math.min(1, h / 2.5) / (1 + Math.pow(h / 7, 3))) / (b?.lasts?.[k] ?? 1));
+      if (feeds && h > 3) {
+        const x = (h - centre) / wide, aim = feeds * Math.exp(-x * x), has = length(w.re[k], w.im[k]);
+        if (aim > has) {
+          const next = has + (aim - has) * (1 - Math.exp(-dt / 0.06));
+          if (has > 1e-7) gain *= next / has; else w.im[k] = -next;
+        }
+      }
+      turn = (b?.off ? TAU * dt * w.hz * (b.off[k] ?? 0) : 0) + TAU * dt * hz * (Math.sqrt(1 + bent * h * h) - Math.sqrt(1 + bent));
+      if (smear > 0) turn += smear * Math.min(1, h / 3) * (chance(s) + chance(s) - 1);
+    }
+    if (low > 0 && !plain && under === 1) {
+      const was = length(w.re[k], w.im[k]) + 1e-12, own = was * was, up = Math.sqrt(own * gain * gain + climbing) / was;
+      climbing = 0.94 * low * Math.max(0, own * (1 - gain * gain) + climbing * (1 - gain * gain));
+      gain = Math.min(up, 1e6);
+    }
+    const size = length(w.re[k], w.im[k]) * gain, most = 0.42 / Math.sqrt(Math.max(1, h));
+    if (size > most) gain *= (most + (size - most) * 0.5) / size;   // a held harmonic that is fed all the time stops here
+    const cos = Math.cos(turn) * gain, sin = Math.sin(turn) * gain, re = w.re[k];
+    w.re[k] = re * cos - w.im[k] * sin;
+    w.im[k] = re * sin + w.im[k] * cos;
+    if (b) {   // the twin: the same changes, a little sharp, and dying more slowly
+      const kept = Math.pow(Math.min(1, gain), b.twin[2]), far = turn + TAU * dt * hz * apart, c2 = Math.cos(far) * kept, s2 = Math.sin(far) * kept, r2 = re2[k];
+      re2[k] = r2 * c2 - im2[k] * s2;
+      im2[k] = r2 * s2 + im2[k] * c2;
+    }
+    if (shaping) {
+      const m = s.mags[k] = b ? length(w.re[k], w.im[k], re2[k], im2[k]) : length(w.re[k], w.im[k]), x = hz * N / s.rate, i = Math.min(N / 2 - 2, Math.floor(x));
+      const g = s.goal[k] = s.mouth[i] + (s.mouth[i + 1] - s.mouth[i]) * (x - i);
+      power += m * m; goals += g * g;
+    }
+  }
+  for (let k = K + 1; k <= TOP; k++) w.re[k] = w.im[k] = re2[k] = im2[k] = 0;
+
+  // The mouth: the harmonics are pulled towards the shape of the last vowel heard, with the same loudness between them.
+  if (shaping && power > 1e-12 && goals > 1e-12) {
+    const even = Math.sqrt(power / goals), pull = v.vowel * (1 - Math.exp(-dt / 0.05));
+    for (let k = 1; k <= K; k++) {
+      if (under > 1 && !b.only[k]) continue;
+      const by = Math.pow(Math.min(20, Math.max(k <= 4 * under ? 0.35 : 0.03, (s.goal[k] * even + 1e-6) / (s.mags[k] + 1e-6))), pull) ; if (under > 1 && k < 20 && k !== 10) continue;   // a bell's hum, third and fifth are left alone, or the tune would sink into them
+      w.re[k] *= by; w.im[k] *= by;
+      if (b) { re2[k] *= by; im2[k] *= by; }
+    }
+  }
+
+  const build = () => {
+    xr.fill(0); xi.fill(0);
+    for (let k = 1; k <= K; k++) { xr[k] = w.re[k]; xi[k] = w.im[k]; }
+    if (b) {
+      // The body is heard, but never goes round again.
+      if (w.bodyMark !== b.mark || Math.abs(w.hz / (w.bodyAt || 1) - 1) > 0.002) { w.bodyAt = w.hz; w.bodyMark = b.mark; for (let k = 1; k <= K; k++) { let g = (b.body.length ? b.floor ?? 0.6 : 1) + (k === under ? b.tube ?? 0 : 0); for (const [f, wide, much] of b.body) { const x = (k * w.hz - f) / wide; g += much / (1 + x * x); } w.body[k] = g; } }
+      for (let k = 1; k <= K; k++) { xr[k] = (xr[k] + re2[k]) * w.body[k]; xi[k] = (xi[k] + im2[k]) * w.body[k]; }
+    }
+    if (w.bend && !plain) for (let k = 1; k <= K; k++) {   // the uneven box: heard, and never goes round again
+      const by = Math.pow(10, (grain(k * w.middle * Math.pow(2, w.bend / 1200)) - grain(k * w.middle)) * (k === 1 ? 0.5 : 1) / 20);
+      xr[k] *= by; xi[k] *= by;
+    }
+    fft(xr, xi, true);   // the real part is the wire
+  };
+  build();
+  let most = 0;
+  for (let i = 0; i < N; i++) { const x = w.now[i] = xr[i]; if (x > most) most = x; else if (-x > most) most = -x; }
+  w.level = most;
+  if (most < 2e-6) { w.asleep = true; w.re.fill(0); w.im.fill(0); re2.fill(0); im2.fill(0); w.now.fill(0); }
+}
+
+// Between the steps of a loop: a curve through the four nearest.
+function read(t, i, f) {
+  const a = t[(i - 1) & (N - 1)], b = t[i], d = t[(i + 1) & (N - 1)], e = t[(i + 2) & (N - 1)];
+  return b + 0.5 * f * (d - a + f * (2 * a - 5 * b + 4 * d - e + f * (3 * (b - d) + e - a)));
+}
+
+// What comes in: how loud, how it is shaped (the vowel), and the shape is kept when it stops.
+function listen(s, input, n) {
+  const reach = 1 - Math.exp(-TAU * 3500 / s.rate);
+  let most = 0, sharp = 0;
+  for (let i = 0; i < n; i++) {
+    const x = 0.5 * (input.left[i] + input.right[i]);
+    s.heard[s.heardAt] = x; s.heardAt = (s.heardAt + 1) & (N - 1);
+    most = Math.max(most, Math.abs(x));
+    s.low += (x - s.low) * reach;
+    sharp = Math.max(sharp, Math.abs(x - s.low));
+  }
+  s.hiss += (sharp - s.hiss) * (sharp > s.hiss ? 0.5 : 0.12);
+  s.voice += (Math.min(1, most * 2) - s.voice) * (most * 2 > s.voice ? 0.6 : 0.035);
+  s.slow += (s.voice - s.slow) * 0.02;
+  if ((s.sinceHeard += n) < 512) return;
+  s.sinceHeard = 0;
+  if (s.voice < 0.03) return;
+  const { xr, xi } = s;
+  for (let i = 0; i < N; i++) { xr[i] = s.heard[(s.heardAt + i) & (N - 1)] * s.hann[i]; xi[i] = 0; }
+  s.fft(xr, xi, false);
+  const mag = k => length(xr[k], xi[k]);
+  let best = 1e-9;
+  for (let k = 1; k < N / 2 - 4; k++) {
+    let sum = 0;
+    for (let j = -3; j <= 3; j++) sum += mag(Math.max(1, k + j)) * (4 - Math.abs(j));
+    s.goal[Math.min(k, TOP)] = 0;
+    xi[N - k] = sum;   // kept out of the way until all are read
+    best = Math.max(best, sum);
+  }
+  // The upper half's own values are the lower half's mirror, so nothing above is lost by writing there.
+  for (let k = 1; k < N / 2 - 4; k++) s.mouth[k] += (xi[N - k] / best - s.mouth[k]) * (s.spoke ? 0.45 : 1);
+  s.mouth[0] = s.mouth[1];
+  s.spoke = true;
+}
+
+// A note takes the next wire, so the ones before it ring on. If that wire is still ringing it is stopped first, in 3 ms.
+function play(s, semis, force) {
+  const w = s.wires[s.turn];
+  s.turn = (s.turn + 1) % WIRES;
+  w.next = { semis, force };
+}
+
+// One note of the theme, wherever Change has taken it. A changed note stays where it went until it is changed again, as in a
+// Turing machine, and never goes further than a few places from its own. At 0 there is nothing left to undo: it is the original.
+function playTheme(s, i, change, scale) {
+  if (change > 0) {
+    if (chance(s) < 0.08 + 0.8 * change) {
+      const step = 1 + Math.floor(chance(s) * (1 + 2 * change)), far = 1 + Math.round(4 * change);
+      s.off[i] = Math.max(-far, Math.min(far, s.off[i] + (chance(s) < 0.5 ? -step : step)));
+    }
+  } else s.off[i] = 0;
+  const { semis, force } = s.theme[i];
+  play(s, semisOf(scale, placeOf(scale, semis) + s.off[i]), force);
+  s.at = i;
+}
+
+// The sketch has no host, so this stands in for one: a song that is always playing, in 4/4, at Tempo. It gives what the library's
+// Clock.h gives (beat, bpm, barStart, barBeats, in quarter notes), and nothing below knows where they come from. In the plugin
+// this goes and Clock.h takes its place. It is a stand-in, not a clock to copy.
+function standInHost(s, c, n) {
+  const h = s.host;
+  h.bpm = 40 + Math.round(c.tempo);
+  h.beat += n / s.rate * h.bpm / 60;
+  h.barStart = Math.floor(h.beat / h.barBeats) * h.barBeats;
+  return h;
+}
+
+// A theme's notes on the nearest eighth. Two notes are never on the same one: the later goes to the next, or the tune would
+// lose a note. beats: where each was played, in beats, from any bar line. It starts in the bar its first note is in.
+function snap(beats, barBeats) {
+  let last = -1;
+  const eighths = beats.map(b => (last = Math.max(last + 1, Math.round(b * 2)))), bar = Math.floor(eighths[0] / 2 / barBeats) * barBeats;
+  return eighths.map(e => e / 2 - bar);
+}
+
+function process(s, c, input, output, n) {
+  // The modulation. One Lorenz moves six targets, each a sixth of a turn further round it than the last: Ring 0, Lean 60, Vowel 120,
+  // and the three dials 180, 240 and 300 degrees. It is the library's standard, done here again for the dials, as every voice
+  // has its own three and its own amounts, and one that is still ringing keeps moving after the switch has gone to another.
+  const m = s.mod.run(c, c.speed), signal = k => Math.max(-1, Math.min(1, m.q[0] * Math.cos(TAU * k / 6) + m.q[2] * Math.sin(TAU * k / 6)));
+  const v = s.now, still = id => Math.abs(c[id + "_mod"] || 0) < 0.005;
+  for (const id of ["ring", "lean", "vowel"]) v[id] = still(id) ? c[id] : m.value[id];
+  for (let q = 0; q < 5; q++) {
+    const x = [1, 2, 3].map(i => {
+      const id = `v${q}_${i}`, low = q === 0 && i === 1 ? 0.04 : 0, high = q === 0 && i === 1 ? 0.5 : 1;
+      if (still(id)) return c[id];
+      let t = (c[id] - low) / (high - low) + c[id + "_mod"] * signal(2 + i);
+      t = t < 0 ? -t : t > 1 ? 2 - t : t;   // it turns back at the ends
+      return low + Math.round(500 * Math.max(0, Math.min(1, t))) / 500 * (high - low);
+    }), mark = x.join();
+    if (s.worn[q] !== mark) { s.worn[q] = mark; s.voices[q] = dress(q, x); if (q === 0) [v.place, v.stretch, v.smear] = x; }
+  }
+  const plain = c.plain >= 0.5, scale = SCALES[Math.round(c.scale)], key = 440 * Math.pow(2, (38 + Math.round(c.pitch) - 69) / 12), { dry, wet } = s;
+  const change = c.change < 0.005 ? 0 : c.change, press = id => { const on = c[id] >= 0.5, first = on && !s.was[id]; s.was[id] = on; return first; };
+  if (!s.begun) {   // the theme saved with the project
+    s.begun = true;
+    for (let i = 0; i < Math.round(c.theme_count); i++) s.theme.push({ semis: Math.round(c["theme_note_" + (i + 1)]), at: c["theme_at_" + (i + 1)], force: c["theme_force_" + (i + 1)], beat: c["theme_beat_" + (i + 1)] ?? -1, long: c.theme_long || 0 });
+    s.timed = s.theme.length > 0 && s.theme.every(t => t.beat >= 0);
+    s.off = s.theme.map(() => 0);
+  }
+  if (change === 0) s.off.fill(0);
+  listen(s, input, n);
+  s.clock += n / s.rate;
+  const now = standInHost(s, c, n), sync = (c.sync ?? 0) >= 0.5, bar = now.barBeats;
+
+  // The theme's buttons. at is each note's time as it was played, in seconds, and Free always plays that. beat is its place on
+  // the eighths, and Sync plays that. timed: it was learnt in Sync, so its beats are where it was played against the song.
+  const keep = () => s.lab.show("learnt", s.theme.map(t => ({ ...t, beat: s.timed ? t.beat : -1 })));
+  const place = () => { const on = snap(s.theme.map(t => t.at * now.bpm / 60), bar); s.theme.forEach((t, i) => { t.beat = on[i]; }); };
+  const halt = () => { s.playing = -1; s.waiting = s.ending = s.between = false; s.step = 0; s.at = -1; };
+  const finish = () => {
+    if (s.learning && s.taking.length) {
+      const on = snap(s.taking.map(t => t.played), bar);
+      const long = s.taking.length < MOST ? s.clock - s.from : 0;   // to the press that ended Learn: the space left before the theme comes round
+      s.theme = s.taking.map(({ semis, at, force }, i) => ({ semis, at, force, beat: on[i], long })); s.off = s.theme.map(() => 0); s.saved++; s.spare = null;
+      s.timed = sync;
+      if (sync) keep(); else { place(); keep(); }
+    }
+    s.learning = false; halt();
+  };
+  if (sync && !s.wasSync && s.theme.length && !s.timed) place();   // learnt in Free: put on the beat by the tempo there is now
+  s.wasSync = sync;
+  if (press("clear")) {
+    const was = s.learning;   // with nothing learnt yet, Clear only stops Learn
+    s.learning = false; s.taking = [];
+    if (s.theme.length) { s.spare = { theme: s.theme, off: s.off, timed: s.timed }; s.theme = []; s.off = []; s.timed = false; halt(); keep(); }
+    else if (s.spare && !was) { ({ theme: s.theme, off: s.off, timed: s.timed } = s.spare); s.spare = null; halt(); if (sync && !s.timed) place(); keep(); }
+  }
+  // Stop: the theme stops where it is and a hand is laid on the strings. A Learn is kept, as if Learn had been pressed.
+  if (press("stop")) { if (s.learning) finish(); halt(); s.hush = STOP_SECONDS; for (const w of s.wires) { w.next = null; if (!w.asleep) w.held = Math.min(w.held, 0.9999); } }
+  if (press("learn")) { if (s.learning) finish(); else { s.learning = true; s.taking = []; s.playing = -1; s.waiting = false; s.at = -1; } }
+  // Repeat: the theme comes round until Phrase is pressed again, and then it finishes the pass it is on. In Sync a pass is as many
+  // whole bars as the theme needs. In Free it is as long as Learn was held open, or, when that isn't known, the last note and an average gap.
+  const again = (c.repeat ?? 0) >= 0.5, count = s.theme.length, last = count ? s.theme[count - 1] : null;
+  const pass = () => s.beats ? (Math.floor(last.beat / bar) + 1) * bar : last.long > last.at ? Math.max(last.long, last.at + 0.1) : last.at + (count > 1 ? Math.max(0.1, last.at / (count - 1)) : 1);
+  const begin = () => {
+    s.ending = false;
+    if (sync) { s.waiting = true; s.due = now.barStart + bar; }   // one still playing goes on until then
+    else { s.waiting = s.between = false; s.playing = 0; s.from = s.clock; s.step = 0; s.beats = false; }
+  };
+  if (press("phrase")) {
+    if (s.learning) { finish(); if (s.theme.length) begin(); }
+    else if (count && again && s.waiting) { s.waiting = false; if (s.playing < 0) s.at = -1; }
+    else if (count && again && s.playing === 0) halt();   // between two passes there is nothing to finish
+    else if (count && again && s.playing > 0) s.ending = !s.ending;   // and once more, it carries on after all
+    else if (count) begin();
+  }
+  if (press("note")) {
+    if (s.learning) finish();
+    s.waiting = s.ending = s.between = false;
+    // Taken over in the middle of a phrase, it carries on from there.
+    if (s.playing >= 0) { s.step = s.playing % s.theme.length; s.playing = -1; }
+    if (s.theme.length) { playTheme(s, s.step, change, scale); s.step = (s.step + 1) % s.theme.length; }
+  }
+  const half = n / s.rate * now.bpm / 120;   // half of one of these steps, so a note is as often early as late
+  if (s.waiting && !sync) { s.waiting = s.between = false; s.playing = 0; s.from = s.clock; s.step = 0; s.beats = false; }   // no bar to wait for now
+  if (s.waiting && now.beat + half >= s.due) { s.waiting = s.between = false; s.playing = 0; s.step = 0; s.beats = true; s.fromBeat = s.due; }
+  // A phrase keeps the time it started in to its end, whatever the switch does.
+  while (s.playing >= 0 && (s.beats ? now.beat + half >= s.fromBeat + s.theme[s.playing].beat : s.clock - s.from >= s.theme[s.playing].at)) {
+    playTheme(s, s.playing, change, scale);
+    s.between = false;
+    if (++s.playing < s.theme.length) continue;
+    if (!again || s.ending) { s.playing = -1; s.ending = false; continue; }
+    // Round again. The switch between Free and Sync is taken up here, so the tune is never broken in the middle.
+    const long = pass();
+    s.playing = 0; s.between = true;   // and until its first note
+    if (s.beats === sync) { if (sync) s.fromBeat += long; else s.from += long; }
+    else if (sync) { s.playing = -1; s.between = false; s.waiting = true; s.due = Math.ceil((now.beat + (s.from + long - s.clock) * now.bpm / 60) / bar - 1e-6) * bar; }
+    else { s.from = s.clock + (s.fromBeat + long - now.beat) * 60 / now.bpm; s.beats = false; }
+  }
+  if (!again && s.between) { s.playing = -1; s.between = false; }   // Repeat went off between two passes
+
+  // What is played by hand, put in the scale. Each slot carries a count, so the same note twice is two notes.
+  for (let i = 0; i < 8; i++) {
+    const code = Math.floor(c["hand_" + (i + 1)] + 0.5);
+    if (code === s.slots[i]) continue;
+    s.slots[i] = code;
+    const semis = semisOf(scale, placeOf(scale, Math.floor(code / 1000) % 1000 - 500)), force = (code % 1000) / 999;
+    if (s.learning) {
+      if (!s.taking.length) s.from = s.clock;
+      s.taking.push({ semis, at: s.clock - s.from, force, played: now.beat });
+      if (s.taking.length >= MOST) finish();
+    }
+    play(s, semis, force);
+  }
+
+  // The voice colours the wires. Speech is how much of its sound also gets onto them: at 0 nothing, at 100% it rings them.
+  wet.left.fill(0); wet.right.fill(0);
+  const speech = c.speech * c.speech, speaks = s.hiss > 0.012 ? speech * Math.min(0.8, 3 * (s.hiss - 0.012)) : 0, feeds = speech > 0.0001 && s.voice > 0.004;
+  s.duck += ((s.voice > 0.06 ? 0.8 * (c.duck ?? 0.4) : 0) - s.duck) * (s.voice > 0.06 ? 0.03 : 0.006);   // the wires step back a little while someone speaks
+  for (const w of s.wires) {
+    const stopping = w.next && !w.asleep;
+    if (w.next && w.asleep) {
+      w.was.fill(0); w.now.fill(0); w.fresh.fill(0); w.re.fill(0); w.im.fill(0); w.re2.fill(0); w.im2.fill(0);
+      w.semis = w.next.semis; w.hz = w.base = w.pull = w.bodyAt = 0; w.at = w.pass = 0; w.kind = plain ? 0 : Math.round(c.string);
+    }
+    const want = Math.max(30, Math.min(1500, key * Math.pow(2, w.semis / 12) * (w.kind && !plain ? s.voices[w.kind].up ?? 1 : 1)));
+    w.base = w.base ? w.base + (want - w.base) * 0.25 : want;
+    w.pull *= w.kind ? s.voices[w.kind].settle ?? 0.95 : 0.95;
+    const long = w.kind && !plain ? s.voices[w.kind].under ?? 1 : 1;
+    w.hz = w.base * (1 + w.pull) / long;
+    const part = Math.round(c.vib_part ?? 0), cents = plain ? 0 : rock(s, w, c.vibrato ?? 0, n / s.rate, v.ring);   // 0 both, 1 the pitch only, 2 the tone only
+    w.middle = w.hz;
+    w.bend = part === 1 ? 0 : cents;
+    if (cents && part !== 2) w.hz *= Math.pow(2, cents / 1200);
+    if (w.next && !stopping) {
+      if (w.kind) strike(s, w, w.next.force); else pluck(s, w, (0.25 + 0.75 * w.next.force) * s.voices[0].level, v.place, 0.05 + 0.1 * w.next.force);
+      s.own = (s.own * 1664525 + 1013904223) >>> 0;   // its own chance, so it doesn't use up the plucks'
+      for (const other of s.wires) other.hand = other === w;
+      w.held = 1;
+      w.since = w.peak = w.rocks = w.turned = 0; w.hit = w.next.force; w.speed = 4.7 + 0.7 * s.own / 4294967296;
+      w.next = null;
+    }
+    if (w.asleep && !w.touched && !speaks && !feeds) { w.level = 0; continue; }
+    const step = w.hz * N / s.rate, wideIn = Math.max(3, Math.round(0.00016 * w.hz * N));
+    for (let i = 0; i < n; i++) {
+      const slip = 0.09 * (chance(s) - 0.5);
+      // Velvet noise: single touches at random moments, each at its own strength and never quite at the same place.
+      if (w.scrape > 0) {
+        const left = w.scrape-- / w.scrapeFor;
+        if (chance(s) < 2600 / s.rate) tick(s, w, w.scrapeGain * left * (chance(s) - 0.5), (w.kind ? 0.2 : v.place) + slip, wideIn);
+      }
+      if (speaks && chance(s) < 1500 / s.rate) tick(s, w, 0.6 * speaks * (chance(s) - 0.5), 0.2 + slip, 3 * wideIn);
+
+      const cell = Math.floor(w.at), f = w.at - cell, across = long > 1 ? w.at % (N / 8) / (N / 8) : (w.pass + w.at / N) / w.passes;
+      const a = read(w.was, cell, f), b = read(w.now, cell, f);
+      let y = a + (b - a) * across + w.fresh[cell] * (1 - f) + w.fresh[(cell + 1) & (N - 1)] * f;
+      if (stopping) y *= 1 - (i + 1) / n;
+      if (w.held < 1) { w.held = Math.max(0, w.held - 1 / (STOP_SECONDS * s.rate)); y *= w.held * w.held; }
+      wet.left[i] += y * w.left; wet.right[i] += y * w.right;
+
+      // What comes in is laid on the wire as it goes past, so whatever is in tune with it builds up.
+      const next = w.at + step;
+      if (feeds) {
+        const x = 0.05 * speech * (input.left[i] + input.right[i]);
+        for (let k = cell + 1; k <= next; k++) w.fresh[k & (N - 1)] += w.last + (x - w.last) * (k - w.at) / step;
+        w.last = x;
+        w.touched = true;
+      }
+      w.at = next;
+      if (long > 1) {
+        const turned = Math.floor(next / (N / 8)) !== Math.floor((next - step) / (N / 8));
+        if (w.at >= N) w.at -= N;
+        if (turned) { w.passes = 1; hop(s, w, v, c, plain); }
+      } else if (w.at >= N) {
+        w.at -= N;
+        if (++w.pass >= w.passes) { w.pass = 0; w.passes = Math.max(1, Math.ceil(w.hz / 480)); hop(s, w, v, c, plain); }
+      }
+    }
+    if (stopping) { w.asleep = true; w.touched = false; w.scrape = 0; }
+    if (w.held === 0) { for (const t of [w.was, w.now, w.fresh, w.re, w.im, w.re2, w.im2]) t.fill(0); w.asleep = true; w.touched = false; w.scrape = w.level = w.rocks = 0; w.held = 1; }
+  }
+
+  // The metal takes about 12 ms to answer, so it comes after the hammer and not with it.
+  const hushed = s.hush > 0 ? Math.exp(-n / s.rate / 0.05) : 1;
+  s.hush = Math.max(0, s.hush - n / s.rate);
+  s.metal.forEach((m, q) => {
+    if (hushed < 1) { m.re *= hushed; m.im *= hushed; m.coming *= hushed; }
+    if (m.coming < 1e-7 && Math.abs(m.re) + Math.abs(m.im) < 1e-6) return;
+    const box = q >= METAL.length, lasts = box ? BOX[q - METAL.length][1] : METAL[q][1] * Math.sqrt(Math.max(0.05, v.ring) / 5);
+    const keep = Math.pow(10, -3 / (lasts * s.rate)), push = box ? 0.012 : 0.0017;   // the box answers at once
+    for (let i = 0; i < n; i++) {
+      // Pushed along the way it is already swinging, or the push would cancel itself.
+      const comes = m.coming * push, size = length(m.re, m.im), grow = size > 1e-9 ? keep + comes / size : 0;
+      m.coming -= comes;
+      const re = grow ? m.re * grow : comes, im = m.im * grow;
+      m.re = re * m.cos - im * m.sin;
+      m.im = re * m.sin + im * m.cos;
+      wet.left[i] += m.im * m.left; wet.right[i] += m.im * m.right;
+    }
+  });
+
+  // The reverb hears the wires. Mix is what comes in against the wires and their room, equal power, with the shared ceiling.
+  for (let i = 0; i < n; i++) { const g = 1.25 * (1 - s.duck); wet.left[i] *= g; wet.right[i] *= g; }
+  const room = s.reverb.set({ type: Math.round(c.room) + 1, decay: c.decay }).run(wet), angle = c.mix * Math.PI / 2, dryGain = c.mix >= 1 ? 0 : Math.cos(angle), wetGain = Math.sin(angle);
+  const ceiling = x => { const a = Math.abs(x); return a <= 0.7 ? x : Math.sign(x) * (0.7 + 0.28 * Math.tanh((a - 0.7) / 0.28)); };
+  for (let i = 0; i < n; i++) {
+    output.left[i] = ceiling(input.left[i] * dryGain + (wet.left[i] + room.left[i] * c.space) * wetGain);
+    output.right[i] = ceiling(input.right[i] * dryGain + (wet.right[i] + room.right[i] * c.space) * wetGain);
+  }
+
+  if (s.block++ % 10) return;
+  const bars = new Float32Array(BARS), shapes = [];
+  for (const w of s.wires) {
+    const shape = new Float32Array(64);
+    if (!w.asleep) {
+      for (let k = 1; k <= BARS; k++) bars[k - 1] = Math.max(bars[k - 1], length(w.re[k], w.im[k]));
+      for (let i = 0; i < 64; i++) shape[i] = w.now[i * N / 64];
+    }
+    shapes.push(shape);
+  }
+  s.lab.show("bars", bars); s.lab.show("shapes", shapes); s.lab.show("voice", s.voice);
+  s.lab.show("notes", s.wires.map(w => w.semis));
+  const list = s.learning ? s.taking : s.theme;
+  s.lab.show("theme", { learning: s.learning, now: s.learning ? s.clock - s.from : 0, at: s.at ?? -1, next: s.step, playing: s.playing >= 0, waiting: s.waiting, ending: s.ending, beats: s.playing >= 0 ? s.beats : sync, sync, spare: !!s.spare, bpm: now.bpm, beat: now.beat - now.barStart, bar,
+    list: list.map((t, i) => ({ at: t.at, beat: t.beat ?? -1, own: t.semis, now: s.learning ? t.semis : semisOf(scale, placeOf(scale, t.semis) + s.off[i]) })) });
+}
+return { setup, process };
+})();
+const WIND = (() => {
+// A duduk, made of parts: a mouth, a reed, a tube. It is sketch 7's sound exactly, taken apart (25 Dec 2026).
+// THE PARTS, which know nothing of duduks:  makeBreath  makeReed  makeTube  makeMovement  makeNoise
+// THE DUDUK, which is only numbers:         DUDUK, TUNE, SHAPE
+// WIND'S OWN, not for the library:          makeOutside  makeWalls  makeAlone
+// Then setup() and process(), which put them together. W1 to W12 are the rows in claude/REFERENCE-sound-details.md: what listening
+// found, and why each of these is as it is. Pressures are parts of the one that shuts the reed (about 4.5 kPa).
+const TAU = 2 * Math.PI, OVER = 2;   // the reed and tube are worked out at twice the rate
+const eased = (hz, rate) => 1 - Math.exp(-TAU * hz / rate);   // how far a one-pole filter at hz moves each step
+const makeChance = seed => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+
+// ===== THE DUDUK'S NUMBERS =====
+// From Maugeais and Dalmont, What makes the duduk special (Acta Acustica 2024): the reed's own note is 480 Hz with a Q of 3.3, very low and
+// soft (a clarinet's in the same model is 2000 and 10), a slit of 5.4 mm2, on a tube of 6 mm radius: that makes flow 0.375. Here it goes from
+// 0.34 to 0.54, as the lips open with the breath (lips), so that louder is brighter as well: that part is by ear.
+const DUDUK = {
+  lowest: 45, highest: 81, middle: 293.665,   // D4, about the middle of a duduk in A, where the reed is the measured one
+  // hardest: the top of Breath. Much past it the reed is blown shut and the note can't start (W10), so that is out of reach.
+  // catches: the most a note can start at. slips: where the breath is held while a lip slips.
+  breath: { least: 0.17, hardest: 1.32, most: 1.42, bend: 1.3, catches: 0.85, slips: 0.85 },
+  // up, down: how the reed is scaled with the note. It can't play near its own note, so a higher note gets a smaller duduk's.
+  reed: { hz: 480, q: 3.3, up: 1, down: 0.6, flow: 0.34, lips: 0.2, hardest: 1.32, stiffHz: 1900, stiffQ: 9 },
+  tube: { keeps: 0.95, dullHz: 2000, ventHz: 420, vent: 0.6 },
+  // deep: vibrato by note, [midi, cents each way at the player's lip]. A little less reaches the note.
+  movement: { step: 2.5, swap: 0.045, rate: 5.6, scoop: -22,
+    deep: [[45, 6], [55, 8], [60, 13], [62, 16], [64, 25], [67, 33], [69, 34], [70, 40], [81, 40]] },
+  noise: { hiss: 2, mouth: [[520, 1.2, 1], [1450, 2.0, 0.8], [2500, 2.4, 0.3]] },
+  // As the lip squeezes, how much each of these falls for every cent the note rises (W2).
+  lip: { level: -0.025, top: -0.017, even: -0.03, buzz: -0.12 },
+  buzz: 0.18, snap: 2, sharp: 3, leap: 0.5, loud: 0.4
+};
+// How long the tube has to be for each note and each breath, against its plain length, or a note would climb as it got louder: measured.
+// A row for every third note from A2, a column for each breath in STRENGTHS. A player does this with the lips.
+const STRENGTHS = [0.34, 0.42, 0.52, 0.66, 0.86, 1.08, 1.32], LOWEST = DUDUK.lowest;
+const TUNE = /*TUNE*/[
+  [0.9460, 0.9382, 0.9315, 0.9184, 0.9386, 0.9476, 0.9511],
+  [0.9405, 0.9328, 0.9291, 0.9235, 0.9421, 0.9472, 0.9486],
+  [0.9341, 0.9272, 0.9259, 0.9265, 0.9418, 0.9432, 0.9433],
+  [0.9269, 0.9213, 0.9218, 0.9252, 0.9365, 0.9359, 0.9354],
+  [0.9184, 0.9139, 0.9159, 0.9174, 0.9266, 0.9251, 0.9246],
+  [0.9076, 0.9039, 0.9076, 0.9027, 0.9119, 0.9101, 0.9101],
+  [0.8987, 0.8956, 0.8991, 0.8901, 0.8993, 0.8979, 0.8986],
+  [0.8993, 0.8962, 0.8998, 0.8908, 0.9000, 0.8986, 0.8992],
+  [0.9001, 0.8970, 0.9006, 0.8916, 0.9008, 0.8994, 0.9001],
+  [0.9010, 0.8979, 0.9015, 0.8926, 0.9018, 0.9003, 0.9011],
+  [0.9021, 0.8990, 0.9026, 0.8938, 0.9029, 0.9014, 0.9022],
+  [0.9033, 0.9001, 0.9038, 0.8951, 0.9042, 0.9028, 0.9035],
+  [0.9047, 0.9016, 0.9053, 0.8966, 0.9058, 0.9043, 0.9050]]/*TUNE*/;
+function tuneAt(midi, g) {
+  const row = Math.max(0, Math.min(TUNE.length - 1.001, (midi - LOWEST) / 3)), y = Math.floor(row);
+  let i = 0;
+  while (i < STRENGTHS.length - 2 && STRENGTHS[i + 1] < g) i++;
+  const x = Math.max(0, Math.min(1, (g - STRENGTHS[i]) / (STRENGTHS[i + 1] - STRENGTHS[i]))), at = t => t[i] + (t[i + 1] - t[i]) * x;
+  return at(TUNE[y]) + (at(TUNE[y + 1]) - at(TUNE[y])) * (row - y);
+}
+// How it sounds outside, held against a real player: juskiddink's recordings of a duduk (freesound.org 180004 and 184267, CC BY 4.0), 40 held
+// notes measured. Only the figures are used, never the sound. For each row of TUNE: how much of the even overtones there is, and where the top
+// falls away, set so that the second and third overtones are as strong against the first as his are on that note. His second grows from
+// 27 dB under on G3 to nearly level with the first on Bb4: a duduk isn't hollow like a clarinet up there.
+const SHAPE = /*SHAPE*/[[0.429, 789, 1.121], [0.403, 876, 1.082], [0.394, 868, 1.054], [0.406, 920, 1.034], [0.438, 785, 1.053], [1.245, 1060, 0.977], [2.135, 1115, 0.920], [4.136, 907, 0.851], [6.000, 641, 0.965], [6.000, 828, 0.923], [5.456, 1020, 0.942], [4.267, 1224, 1.030], [3.610, 1332, 1.154]]/*SHAPE*/;
+const shapeAt = (midi, k) => { const row = Math.max(0, Math.min(SHAPE.length - 1.001, (midi - LOWEST) / 3)), y = Math.floor(row); return SHAPE[y][k] + (SHAPE[y + 1][k] - SHAPE[y][k]) * (row - y); };
+
+// ===== PART: BREATH =====
+// Lungs and the pressure they make (W7). They empty as it is blown, faster when it is blown harder, and a breath is taken:
+//   when the breath is let go, if some was used; when a note is chosen and nothing is blowing, as a player gets ready;
+//   between two notes, when they are getting low; and when they are empty, whatever is being played.
+// A player who breathes in through the nose while blowing from the cheeks (endless) never has to stop.
+// Each block: run(), then aim(). Each fast step: tick(). Gives flows, taking, low, sucks (for the noise), mouth (the pressure).
+function makeBreath(set, luck) {
+  const b = { lungs: 1, intake: null, fresh: false, blew: false, flows: false, taking: false, low: 0, sucks: 0, began: false, back: false, blows: 0.5, fader: 0, asked: 0, goal: 0, eases: 0, mouth: 0 };
+  const strengthOf = v => v <= 0.002 ? 0 : set.least + (set.hardest - set.least) * Math.pow(v, set.bend);
+  b.take = (long, to, forced = false, wait = 0) => { b.intake = { t: -wait, long: long * (0.9 + 0.2 * luck()), from: b.lungs, to, forced, tone: 0.9 + 0.2 * luck() }; b.fresh = true; };
+  b.clear = () => { b.fresh = false; b.intake = null; };
+  // blowing: asked to blow. moved: another note was chosen. drains: how much of the lungs goes in a second. itself: something else decides when it breathes in.
+  b.run = (dt, { blowing, moved, drains, endless, itself }) => {
+    b.began = blowing && !b.blew; b.back = false;
+    if (b.began) { if (b.intake && !b.intake.forced) b.intake = null; b.lungs = Math.max(0.3, b.lungs); }
+    if (!blowing && b.intake?.forced) b.intake.forced = false;
+    if (!itself) {
+      if (blowing && !b.intake && !endless) {
+        if (moved && b.lungs < 0.45) b.take(0.27, Math.max(0.85, b.lungs), true, 0.05);
+        else if (b.lungs <= 0) b.take(0.42, 1, true, 0.05);
+      }
+      if (!blowing && b.blew && b.lungs < 0.8 && !b.intake) b.take(0.22 + 0.3 * (1 - b.lungs), 1, false, 0.16);
+      if (!blowing && moved && !b.fresh && !b.intake) b.take(0.34, 1);
+    }
+    b.blew = blowing;
+    b.taking = !!b.intake?.forced;
+    if (blowing && !b.taking) { b.fresh = false; b.lungs = endless ? 1 : Math.max(0, b.lungs - dt * drains); }
+    else if (!blowing && !b.intake) b.lungs = Math.min(1, b.lungs + dt / 2.5);
+    b.sucks = 0;
+    if (b.intake) {
+      const t = b.intake, p = (t.t += dt) / t.long;
+      if (p > 0) { b.sucks = Math.pow(Math.sin(Math.PI * Math.min(1, Math.pow(p, 0.8))), 0.8) * (0.55 + 0.45 * Math.min(1, t.long / 0.4)); b.lungs = Math.max(b.lungs, t.from + (t.to - t.from) * Math.min(1, p)); }
+      if (p >= 1) { b.intake = null; b.back = t.forced; }   // back: the note starts again, off the tongue
+    }
+    b.flows = blowing && !b.taking;
+    b.low = endless || itself ? 0 : Math.max(0, 1 - b.lungs / 0.16);   // nearly empty, the breath sags and shakes
+  };
+  // hand: the fader. part: how much of it is wanted now. lean, drift, shift, lasted: from the movement. alive: how much drift shakes it.
+  // slow: seconds longer to build up. rings: the tube is ringing. slips: the lip is slipping on the reed.
+  b.aim = (dt, fast, { hand, part, lean, drift, shift, lasted, alive, slow, rings, slips }) => {
+    b.fader += (hand - b.fader) * (1 - Math.exp(-dt / 0.025));   // the fader has 128 steps, so it is eased over 25 ms
+    b.blows = Math.max(hand * part, 0);
+    b.asked = b.flows ? strengthOf(b.fader * part * (1 - 0.3 * b.low) * lean) : 0;
+    const want = Math.min(set.most, b.asked * (1 + (alive + 0.12 * b.low) * drift - 0.1 * shift));
+    // A reed blown shut stays shut, and the note would never come back. A player feels it and eases off, so until the tube is ringing the
+    // breath goes no higher than a note can start at (W10). The same while a lip slips.
+    b.goal = Math.min(want, rings ? 9 : set.catches, slips ? set.slips : 9);
+    b.eases = 1 - Math.exp(-1 / ((b.goal > b.mouth ? 0.04 + slow : b.flows ? 0.04 : b.taking ? 0.03 : 0.06 + 0.1 * lasted) * fast));
+  };
+  b.tick = () => { b.mouth += (b.goal - b.mouth) * b.eases; };
+  return b;
+}
+
+// ===== PART: REED =====
+// A small spring with a weight on it. Breath pushes it shut, the wave in the tube pushes it open again, and the air that gets through feeds
+// the wave. Nothing here is a recorded or drawn waveform: it sounds when there is breath enough, and not before.
+// THE CONNECTION, each fast step:  soak = reed.touch();  arriving = tube.arriving(soak, ...);  tube.put(reed.meet(arriving, ...)).
+// Each block: run(). tap() puts the tongue to it. Gives flow (the air through it), bright, snap, bite, slipping, slips.
+function makeReed(set, chance, luck) {
+  const r = { x: 1, v: 0, flow: 0, blocked: 0, blockedTo: 0, tongue: 0, bite: 0, snap: 0, caught: false, bright: 0, slip: 0, slipRest: 1, slips: 0, slipping: false };
+  let w = 0, q = 1, tongueMoves = 0;
+  // The bite (W5): how sharply the reed catches. When the player tongues a note its edge is there within 20 or 30 ms, louder than it will be, and
+  // settles in about a tenth of a second. Breathed in softly, it has none. Harder has more, and no two are the same.
+  r.tap = blows => { r.tongue = Math.max(r.tongue, 0.045); r.bite = Math.max(0, Math.min(1, (1.5 * blows - 0.25) * (0.55 + 0.75 * luck()))); r.caught = false; };
+  r.scaled = size => Math.pow(size, size > 1 ? set.up : set.down);
+  // size: how high the note is against the one the reed was measured on. hard: how hard it is pushed, 0 to 1. ringing: from the tube.
+  r.run = (dt, fast, { size, flows, hard, held, ringing }) => {
+    // Pushed hard, a lip now and then slips on the reed: it goes stiff for a moment and the note cracks upwards (W12).
+    r.slipRest -= dt;
+    if (r.slip > 0) r.slip -= dt;
+    else if (flows && hard > 0.9 && held > 0.25 && r.slipRest <= 0 && chance() < dt * 0.3) { r.slip = 0.07 + 0.08 * chance(); r.slipRest = 0.7; r.slips++; }
+    r.slipping = r.slip > 0;
+    // The overtones come in after the note does (W6).
+    if (ringing > 0.05 && !r.caught) { r.caught = true; r.snap = r.bite; }
+    if (!flows) r.caught = false;
+    r.bright += ((ringing > 0.05 ? 1 : 0) - r.bright) * (1 - Math.exp(-dt / (0.09 - 0.075 * r.bite)));
+    r.snap *= Math.exp(-dt / 0.055);
+    w = TAU * (r.slipping ? set.stiffHz * size : set.hz * r.scaled(size)) / fast; q = r.slipping ? set.stiffQ : set.q;
+    r.tongue -= dt;
+    r.blockedTo = r.tongue > 0 ? 1 : 0;
+    tongueMoves = 1 - Math.exp(-1 / (0.0025 * fast));
+  };
+  // A tongue on the reed is soft, and soaks up some of the wave.
+  r.touch = () => { r.blocked += (r.blockedTo - r.blocked) * tongueMoves; return 0.22 * r.blocked; };
+  // The air through the slit, worked out exactly: the root of the pressure across it, times how far it is open. rough: noise in the air.
+  r.meet = (arriving, mouth, rough) => {
+    const across = mouth - 2 * arriving + rough, open = (set.flow + set.lips * Math.min(1, mouth / set.hardest)) * Math.max(0, r.x) * (1 - r.blocked), root = (Math.sqrt(open * open + 4 * Math.abs(across)) - open) / 2, side = across < 0 ? -1 : 1;
+    const flow = open * side * root;
+    r.v += w * ((1 - side * root * root - r.x) * w - r.v / q);
+    r.x += r.v;
+    if (r.x < -0.4) { r.x = -0.4; r.v = 0; }
+    r.flow = Math.abs(flow);
+    return flow;
+  };
+  return r;
+}
+
+// ===== PART: TUBE =====
+// Straight, open at the far end. The wave comes back from there upside down, a little weaker and duller.
+// It has one vent, which lets the lowest wave out and leaves the next one up, a twelfth higher: a slipping lip, or a clarinet's upper notes.
+// Each block: to(), run(), and settle() at the end. Gives heard (the wave at the open end) and ringing (how much is going round).
+function makeTube(set) {
+  const N = 2048, t = { heard: 0, ringing: 0, length: 0 };
+  let line = new Float64Array(N), spare = new Float64Array(N), at = 0, lengthTo = 0, long = 0, dulled = 0, home = 0, low = 0, vented = 0, vent = 0, dull = 0, lows = 0, cycle = 0, glide = 0, moves = 0, ring = 0;
+  // Between its steps: a curve through the four nearest.
+  const between = (line, back) => {
+    const k = Math.floor(back), f = back - k, a = line[(k - 1) & (N - 1)], b = line[k & (N - 1)], d = line[(k + 1) & (N - 1)], e = line[(k + 2) & (N - 1)];
+    return b + 0.5 * f * (d - a + f * (2 * a - 5 * b + 4 * d - e + f * (3 * (b - d) + e - a)));
+  };
+  // A leap (W4). The wave that is in the tube is handed over to the new length, stretched or squeezed to fit it, so the note goes on without
+  // sliding through the ones between and without starting again. Two tubes at once, one fading into the other, was tried: they cancel, and
+  // blown hard the reed shuts.
+  const refit = (from, to) => { spare.set(line); for (let j = 0, far = Math.ceil(to) + 6; j <= far; j++) line[(at - 1 - j) & (N - 1)] = between(spare, at - 1 - j * from / to + N); };
+  // to: how long it is to be, in seconds a wave. leaps: change at once. Otherwise it slides, twice eased: a finger takes about 50 ms, measured.
+  t.to = (to, leaps, fast) => {
+    long = to; cycle = fast / 2; glide = 1 - Math.exp(-1 / (0.011 * fast));
+    if (!t.length) t.length = lengthTo = long;
+    if (leaps) { refit(cycle * t.length, cycle * long); t.length = lengthTo = long; }
+  };
+  t.run = (fast, { size, scaled, open }) => { dull = 1 - Math.exp(-TAU * set.dullHz * scaled / fast); lows = 1 - Math.exp(-TAU * set.ventHz * size / fast); vent = open ? 1 : 0; moves = 1 - Math.exp(-1 / (0.0025 * fast)); };
+  t.arriving = (soak, leaks) => {
+    lengthTo += (long - lengthTo) * glide; t.length += (lengthTo - t.length) * glide;
+    t.heard = between(line, at - cycle * t.length + N);
+    dulled += (t.heard - dulled) * dull;
+    home = -(set.keeps - soak - leaks) * dulled;
+    low += (home - low) * lows; vented += (vent - vented) * moves;
+    home -= vented * set.vent * low;
+    return home;
+  };
+  t.put = added => { line[at] = home + added; at = (at + 1) & (N - 1); };
+  t.count = () => { ring += Math.abs(dulled); };   // once a sample
+  t.settle = n => { t.ringing += (ring / n - t.ringing) * (ring / n > t.ringing ? 0.3 : 0.12); ring = 0; };
+  return t;
+}
+
+// ===== PART: MOVEMENT =====
+// Everything that moves a note and nothing that makes it: slurs, leaps, vibrato, how it leans in and gives way (W2, W3, W4, W8).
+// Each block: note(), then run(). Each sample: tick(). Gives midi, cents, tone (for the overtones), lean, drift, shift, swap, leap, jumps.
+//
+// Vibrato, measured on the recordings swing by swing (29 held notes, over 800 half swings). It is never steady. It comes in surges of half a
+// second to a second and a half: the swings grow, ease off, and grow again. One note went 4 7 12 15 22 30 24 16 10 15 24 32 22 cents. A note
+// starts straight, for anything from a moment to three seconds. The rate is slower for the first few swings, and no two are quite the same
+// length. Each surge here is smaller than the last, so a long note comes to rest: his phrase endings do (23 21 16 11 7 5 3).
+// It is made by the lower lip. As it squeezes, the note goes sharp and everything gets quieter at once, the high overtones most: use tone for
+// that. If some rise while others fall, it is heard as a mouth changing vowel, like a singing machine.
+function makeMovement(set, chance) {
+  const m = { midi: 0, held: 0, since: 0, lasted: 0, shift: 0, swap: 1, leap: 0, jumps: false, drift: 0, cents: 0, tone: 0, lean: 1 };
+  const v = { t: 0, wait: 0, surge: 0, from: 0, to: 0, took: 1, at: 0, depth: 0, one: 1, spin: 0, ease: 0, note: 0, live: false, cycles: 0, speed: 5 };
+  let pending = 0, driftTo = 0, driftFor = 0, shifts = 0, swaps = 0;
+  const between = (a, b) => a + (b - a) * chance(), DEEP = set.deep;
+  const deepest = midi => { let i = 0; while (i < DEEP.length - 2 && DEEP[i + 1][0] < midi) i++; const [a, x] = DEEP[i], [b, y] = DEEP[i + 1]; return x + (y - x) * Math.max(0, Math.min(1, (midi - a) / (b - a))); };
+  // One swing: a short squeeze upwards and a slack rest, not a sine: on a deep one the peaks go about twice as far above the note as the
+  // dips go below. A shallow one is rounder. From its rest it is 2 from bottom to top, and it leaves the note's average where it was.
+  const squeeze = (turn, sharp) => 2 * Math.pow(0.5 - 0.5 * Math.cos(TAU * turn), sharp) - Math.pow(sharp, -0.42);
+  function vibrato(dt, midi, flows, amount) {
+    if (flows && (!v.live || midi !== v.note)) {   // a new note. After a slur it comes sooner
+      const r = chance();
+      v.wait = (v.live ? 0.7 : 1) * (0.25 + 0.5 * r + (r > 0.8 ? 5 * (r - 0.8) : 0)); v.t = 0; v.surge = 0; v.from = v.depth * 0.3; v.to = 0; v.took = 0.15; v.at = 0; v.note = midi; v.cycles = 0;
+    }
+    v.live = flows;
+    v.t += dt; v.at += dt;
+    if (v.t > v.wait && v.at >= v.took) {
+      const most = Math.max(0.3, Math.pow(0.85, Math.floor(v.surge / 2)));   // each surge less than the one before
+      v.from = v.to; v.at = 0;
+      if (v.surge % 2 === 0) { v.to = most * between(0.8, 1.15); v.took = between(0.45, 0.95); } else { v.to = v.to * between(0.3, 0.6); v.took = between(0.35, 0.8); }
+      v.surge++;
+    }
+    const p = Math.min(1, v.at / v.took), goes = v.from + (v.to - v.from) * p * p * (3 - 2 * p);
+    v.depth += ((flows ? goes : 0) - v.depth) * (1 - Math.exp(-dt / (flows ? 0.04 : 0.12)));
+    const was = v.spin;
+    v.spin += dt * v.speed;
+    if (Math.floor(v.spin * 2) !== Math.floor(was * 2)) { v.one = between(0.84, 1.16); v.speed = (set.rate - 1.0 * Math.exp(-v.cycles / 2.5)) * between(0.94, 1.06); if (v.depth > 0.1) v.cycles += 0.5; }
+    if (v.spin >= 1) v.spin -= 1;
+    const cents = deepest(midi) * amount * v.depth * v.one * squeeze(v.spin, 1 + 1.3 * Math.min(1, v.depth)), eases = 1 - Math.exp(-dt / 0.011);
+    v.ease += (cents - v.ease) * eases; m.tone += (v.ease - m.tone) * eases;   // the tone changes when the pitch does: the tube takes this long to follow
+    return cents;
+  }
+  m.begin = () => { m.held = 0; };   // a new breath or a tongued note
+  // picked: the note wanted. may: it can change now. More than step semitones isn't a slide: the holes open and the tube is another length, and
+  // it changes at the bottom of a dip.
+  m.note = (dt, picked, flows, may) => {
+    m.jumps = false;
+    if (flows && m.held === 0) m.since = 0;
+    m.held = flows ? m.held + dt : 0;
+    if (flows) m.lasted = Math.min(1, m.since / 1.5);   // a long note is let go more slowly than a short one
+    if (!may) return;
+    const leaps = flows && m.midi && Math.abs(picked - m.midi) > set.step;
+    if (leaps && pending !== picked) { if (!pending || m.swap >= 1) m.swap = 0; pending = picked; m.leap = Math.min(1, 0.5 + Math.abs(picked - m.midi) / 14); }
+    if (!leaps || m.swap >= 0.2) {
+      if (m.midi !== picked) { if (flows && m.midi) { m.shift = 1; m.jumps = !!leaps; } m.since = 0; }
+      m.midi = picked; pending = 0;
+    }
+  };
+  // amount: vibrato, 1 is the real player's. alive: how many cents the slow wandering moves it. tires: a held note slowly gives way.
+  m.run = (dt, rate, { picked, flows, amount, alive, tires }) => {
+    if ((driftFor -= dt) <= 0) { driftTo = 2 * chance() - 1; driftFor = 0.12 + 0.5 * chance(); }
+    m.drift += (driftTo - m.drift) * (1 - Math.exp(-dt / 0.18));
+    m.since += dt;
+    const cents = vibrato(dt, m.midi || picked, flows, amount);
+    // Each note leans in: a little under at first, full after about half a second. A new breath starts a little flat and comes up to the note.
+    m.lean = (1 - 0.13 * Math.exp(-m.since / 0.28)) * (tires ? 1 - 0.2 * (1 - Math.exp(-Math.max(0, m.since - 1.3) / 2.2)) : 1);
+    m.cents = cents + alive * m.drift + set.scoop * Math.exp(-m.held / 0.06);
+    shifts = Math.exp(-1 / (0.045 * rate)); swaps = 1 / (set.swap * rate * OVER);
+  };
+  m.tick = () => { m.shift *= shifts; for (let o = 0; o < OVER; o++) if (m.swap < 1) m.swap = Math.min(1, m.swap + swaps); };
+  // How far a leap dips what is heard, 1 when there is none.
+  m.dip = depth => m.swap < 1 ? 1 - depth * m.leap * Math.pow(Math.sin(Math.PI * Math.sqrt(m.swap)), 2) : 1;
+  return m;
+}
+
+// ===== PART: NOISE =====
+// Air that isn't note (W1, W7). The hiss comes in bursts as the reed lets the air through: on the recordings it is 35 to 45 dB under the note,
+// most of it from 2 to 4 kHz. Round it, a puff before the reed catches, a breath of it as the fingers move, and what is left after the note ends.
+// The breath in is air rushing past the lips and through the mouth, so noise with the mouth's own resonances in it, mouth: [Hz, Q, how much].
+// Measured breaths fall away upwards, with weak peaks under 3 kHz, most like the vowel in "uh" (Werner and others, JSLHR 2023).
+// Each block: run(). Each sample: tick(), into() for the reed at each fast step, then out(). Gives hissed and inhaled.
+function makeNoise(set, chance) {
+  const z = { puff: 0, tail: 0, hissed: 0, inhaled: 0 }, MOUTH = set.mouth, ins = MOUTH.map(() => ({ low: 0, band: 0 })), pull = MOUTH.map(() => 0);
+  let rough = 0, loose = 0, hiss = 0, hiss2 = 0, hissLow = 0, sucks = 0, soft = 0, puffs = 0, tails = 0, top = 0, bottom = 0, first = 0, air = 0, loudIn = 0, sucksTo = 0, flows = false;
+  // amount: Air. inhale: how loud the breaths in are. breath: the part above, or anything with sucks, flows, lungs and intake.
+  z.run = (rate, { amount, inhale, breath }) => {
+    flows = breath.flows; sucksTo = breath.sucks; air = Math.pow(amount, 1.4); loudIn = 0.12 * Math.pow(inhale, 1.5);
+    puffs = Math.exp(-1 / (0.07 * rate)); tails = Math.exp(-1 / (0.13 * rate)); top = eased(2300, rate); bottom = eased(1500, rate);
+    // It rises a little as the lungs fill.
+    for (let k = 0; k < MOUTH.length; k++) pull[k] = 2 * Math.sin(Math.PI * Math.min(0.16, MOUTH[k][0] * (breath.intake?.tone ?? 1) * (0.92 + 0.2 * breath.lungs) / rate));
+    first = 0.22 + 0.78 * Math.max(0, Math.min(1, (amount - 0.35) / 0.5));   // until the reed catches there is little air to be heard, unless Air is up (W5)
+    if (flows) z.tail = 1;
+  };
+  z.tick = (shift, mouth) => {
+    rough = 2 * chance() - 1;
+    z.puff *= puffs; if (!flows) z.tail *= tails;
+    loose = first * (0.5 * z.puff + 0.3 * shift) * Math.min(1, mouth * 2) + (flows ? 0 : 0.2 * z.tail);
+  };
+  z.into = flow => rough * ((0.001 + 0.02 * air) * flow + 0.06 * air * loose);
+  z.out = (flow, bright) => {
+    hiss += (rough - hiss) * top; hiss2 += (hiss - hiss2) * top; hissLow += (hiss2 - hissLow) * bottom;
+    z.hissed = set.hiss * air * (hiss2 - hissLow) * (flow * (first + (1 - first) * bright) + 0.5 * loose);
+    sucks += (sucksTo - sucks) * 0.002;
+    let inward = 0;
+    if (sucks > 1e-4) { for (let k = 0; k < ins.length; k++) { const m = ins[k], high = rough - m.low - m.band / MOUTH[k][1]; m.band += pull[k] * high; m.low += pull[k] * m.band; inward += m.band / MOUTH[k][1] * MOUTH[k][2]; } soft += (inward - soft) * top; inward = soft; }
+    z.inhaled = loudIn * sucks * inward;
+  };
+  return z;
+}
+
+// ===== WIND'S OWN: WHAT IS HEARD OUTSIDE =====
+// The even overtones, which the tube itself has little of, a top that falls away (W6), and the edge of the reed: the bursts of air it lets
+// through, heard straight from it, mostly from 1.2 to 3.5 kHz.
+function makeOutside(set) {
+  const o = { level: 1 };
+  let outside = 0, one = 0, two = 0, usual = 0, a = 0, b = 0, c = 0, d = 0, even = 0, edge = 0, still = 0, buzz = 0, buzzTop = 0, buzzLow = 0;
+  o.run = (fast, { midi, tone, mouth, reed }) => {
+    const lip = set.lip, falls = by => Math.pow(10, by * tone / 20);
+    even = shapeAt(midi, 0) * falls(lip.even); o.level = shapeAt(midi, 2) * falls(lip.level);
+    const opens = (0.72 + 0.5 * Math.min(1, mouth)) * Math.pow(2, lip.top * tone);
+    edge = eased(Math.min(9000, shapeAt(midi, 1) * opens * (0.35 + 0.65 * reed.bright) * (1 + 0.7 * reed.snap)), fast);
+    still = eased(60, fast); buzzTop = eased(3000, fast); buzzLow = eased(1300, fast);
+    buzz = set.buzz * reed.bright * (1 + set.snap * reed.snap) * (0.35 + 0.9 * Math.min(1, mouth)) * falls(lip.buzz);
+  };
+  o.tick = (heard, flow, ringing) => {
+    const bent = heard + even * heard * heard / (0.25 + ringing);
+    outside += (bent - outside) * still;
+    one += (bent - outside - one) * edge; two += (one - two) * edge;
+    usual += (flow - usual) * still; const burst = Math.min(3, flow / (usual + 1e-4)), pulse = usual * Math.pow(burst, set.sharp);   // against its own average, so soft notes have it too
+    a += (pulse - a) * buzzTop; b += (a - b) * buzzTop; c += (b - c) * buzzLow; d += (b - c - d) * buzzLow;
+    return two + buzz * (b - c - d);
+  };
+  return o;
+}
+
+// ===== WIND'S OWN: THE WALLS =====
+// The room he sits in (W9): the first echoes off its walls, [ms, how loud], left and right. With vibrato each overtone slides across the
+// peaks and dips they make, so each swings by its own amount, as in the recordings (up to 12 dB). Without them it sounds like a wire.
+const WALLS = [[[4.3, 0.42], [9.7, -0.3], [15.1, 0.34], [21.9, 0.27], [29.3, -0.22], [37.7, 0.17]], [[5.9, 0.4], [8.3, 0.28], [17.3, -0.33], [24.1, 0.26], [31.7, 0.21], [41.9, -0.16]]];
+function makeWalls(rate) {
+  const LONG = 8192, wall = new Float64Array(LONG), steps = WALLS.map(side => side.map(([ms]) => Math.round(ms * rate / 1000))), w = { left: 0, right: 0 };
+  let at = 0;
+  w.tick = y => {
+    wall[at] = y;
+    let left = 0, right = 0;
+    for (let k = 0; k < 6; k++) { left += WALLS[0][k][1] * wall[(at - steps[0][k]) & (LONG - 1)]; right += WALLS[1][k][1] * wall[(at - steps[1][k]) & (LONG - 1)]; }
+    at = (at + 1) & (LONG - 1);
+    w.left += (left - w.left) * 0.45; w.right += (right - w.right) * 0.45;
+  };
+  return w;
+}
+
+// ===== WIND'S OWN: ALONE =====
+// A breath it plays by itself. long, gap: seconds. peak: how far through it is strongest. top: how strong, against the Breath fader. from: how
+// strong it starts. soft: seconds to start in, where 0 is off the tongue. dip: how far it sinks in the middle. taps: where the tongue touches
+// the note again, as parts of its length.
+const FIRST = { long: 5.5, gap: 1.6, peak: 0.42, top: 1, from: 0.55, soft: 0.25, dip: 0, taps: [] };
+function makeAlone(luck) {
+  const a = { on: false, breath: { ...FIRST, taps: [] }, count: 0, t: 0, resting: false, part: 1 };
+  let nextTap = 0;
+  // The next breath grows out of the last one: some of what it was is changed, the rest is remembered. At 0 they are all the first one.
+  function nextBreath(wander) {
+    if (wander < 0.005) return { ...FIRST, taps: [] };
+    const b = { ...a.breath }, far = 0.25 + 0.75 * wander, moves = () => luck() < 0.15 + 0.75 * wander, between = (low, high) => low + (high - low) * luck();
+    const to = (id, low, high) => { if (moves()) b[id] = b[id] + (between(low, high) - b[id]) * far; };
+    to("long", 1.6, 9); to("gap", 0.5, 4.5); to("peak", 0.12, 0.85); to("top", 0.5, 1); to("from", 0.3, 0.9); to("dip", 0, 0.5);
+    if (moves()) b.soft = luck() < 0.4 ? 0 : between(0.12, 0.9);
+    if (moves()) {
+      const many = Math.floor(luck() * (1 + 3.4 * wander));
+      b.taps = Array.from({ length: many }, () => between(0.15, 0.85)).sort((p, q) => p - q).filter((t, i, all) => !i || t - all[i - 1] > 0.05);
+    }
+    return b;
+  }
+  function strengthIn(b, p) {   // p: how far through, 0 to 1
+    const smooth = x => x * x * (3 - 2 * x), up = p < b.peak ? b.from + (1 - b.from) * smooth(p / b.peak) : 1 - 0.62 * Math.pow((p - b.peak) / (1 - b.peak), 1.6);
+    const sinks = 1 - b.dip * Math.exp(-Math.pow((p - (b.peak + 1) / 2) / 0.12, 2));
+    return b.top * up * sinks * Math.min(1, b.soft ? p * b.long / b.soft : 1);
+  }
+  // Gives whether it is blowing. begin: a new breath. tap: the tongue.
+  a.run = (dt, on, wander, breath, begin, tap) => {
+    if (on && !a.on) { a.breath = { ...FIRST, taps: [] }; a.count = 0; a.t = FIRST.gap - 0.6; a.resting = true; nextTap = 0; begin(); breath.clear(); }
+    a.on = on; a.part = 1;
+    if (!on) return false;
+    a.t += dt;
+    if (!a.resting && a.t >= a.breath.long) { a.resting = true; a.t = 0; }
+    else if (a.resting && a.t >= a.breath.gap) { if (a.count) a.breath = nextBreath(wander); a.count++; a.resting = false; a.t = 0; nextTap = 0; begin(); if (!a.breath.soft) tap(); }
+    const b = a.breath, takes = Math.min(0.55, b.gap * 0.7);
+    if (a.resting && !breath.intake && !breath.fresh && a.t >= b.gap - takes) breath.take(takes, 1);   // it knows when the next breath comes, so it breathes in just before it, as a player does
+    if (!a.resting) {
+      a.part = strengthIn(b, a.t / b.long);
+      if (nextTap < b.taps.length && a.t / b.long >= b.taps[nextTap]) { tap(); nextTap++; }
+    }
+    return !a.resting;
+  };
+  return a;
+}
+
+// ===== THE INSTRUMENT =====
+const ENDLESS = 29.5;
+function setup(lab, rate) {
+  const chance = makeChance(20261225), luck = makeChance(1225);   // the breaths have their own chance, so the hiss doesn't use it up
+  return {
+    lab, rate, reverb: lab.reverb(), dry: { left: new Float32Array(128), right: new Float32Array(128) },
+    breath: makeBreath(DUDUK.breath, luck), reed: makeReed(DUDUK.reed, chance, luck), tube: makeTube(DUDUK.tube), move: makeMovement(DUDUK.movement, chance), noise: makeNoise(DUDUK.noise, chance),
+    outside: makeOutside(DUDUK), walls: makeWalls(rate), alone: makeAlone(luck),
+    taps: 0, wasHeld: false, picked: 0, level: 0, block: 0, wave: new Float32Array(128), waveAt: 0, near: 0
+  };
+}
+
+function process(s, c, input, output, n) {
+  const { breath, reed, tube, move, noise, outside, walls, alone } = s, dt = n / s.rate, fast = s.rate * OVER;
+  const hand = c.blow >= 0.5 || c.pads >= 0.5, tapped = Math.round(c.taps) !== s.taps || (hand && !s.wasHeld), on = c.alone >= 0.5;
+  s.taps = Math.round(c.taps); s.wasHeld = hand;
+
+  // Where the breath comes from: the hand, or by itself.
+  const tap = () => reed.tap(breath.blows), byItself = alone.run(dt, on, c.wander, breath, move.begin, tap), blowing = on ? byItself : hand, part = alone.part;
+  if (tapped && hand) { tap(); if (!on) move.begin(); }
+
+  // Lungs right up never run out. The first note chosen counts as a change too: the sound starts as it is pressed.
+  const endless = c.lungs >= ENDLESS, picked = Math.max(DUDUK.lowest, Math.min(DUDUK.highest, Math.round(c.pitch) + 45 + Math.round(c.note))), moved = picked !== s.picked && (s.picked > 0 || !blowing);
+  s.picked = picked;
+  breath.run(dt, { blowing, moved, drains: on ? 1 / (1.15 * alone.breath.long) : (0.45 + c.breath) / c.lungs, endless, itself: on });
+  if (breath.began) noise.puff = 1;
+  if (breath.back) { tap(); move.begin(); noise.puff = 0.8; }
+  const flows = breath.flows;
+
+  // The note and how it moves, then how hard it is blown, then the reed.
+  move.note(dt, picked, flows, !breath.taking || !breath.intake || breath.intake.t > 0.02);
+  move.run(dt, s.rate, { picked, flows, amount: c.waver * 2, alive: 2 + 2.5 * c.waver, tires: !on });
+  breath.aim(dt, fast, { hand: c.breath, part, lean: move.lean, drift: move.drift, shift: move.shift, lasted: move.lasted, alive: 0.02 + 0.09 * c.waver, slow: 0.12 * Math.max(0, c.air - 0.35), rings: tube.ringing > 0.12, slips: reed.slip > 0 });
+  const midi = move.midi, hz = 440 * Math.pow(2, (midi - 69) / 12), size = hz / DUDUK.middle;
+  reed.run(dt, fast, { size, flows, hard: breath.fader * part, held: move.held, ringing: tube.ringing });
+  tube.to(tuneAt(midi, breath.asked || breath.mouth) / hz * Math.pow(2, -move.cents / 1200), move.jumps, fast);
+  tube.run(fast, { size, scaled: reed.scaled(size), open: reed.slipping });
+  outside.run(fast, { midi, tone: move.tone, mouth: breath.mouth, reed });
+  noise.run(s.rate, { amount: c.air, inhale: c.inhale, breath });
+
+  const near = Math.min(1, 2.2 * c.space);
+  let power = 0;
+  for (let i = 0; i < n; i++) {
+    let sum = 0;
+    move.tick(); noise.tick(move.shift, breath.mouth);
+    for (let o = 0; o < OVER; o++) {
+      breath.tick();
+      const arriving = tube.arriving(reed.touch(), 0.16 * move.shift);   // fingers on the move leak a little
+      tube.put(reed.meet(arriving, breath.mouth, noise.into(reed.flow)));
+      sum += outside.tick(tube.heard, reed.flow, tube.ringing);
+    }
+    tube.count(); noise.out(reed.flow, reed.bright);
+    const y = DUDUK.loud * (outside.level * sum / OVER * move.dip(DUDUK.leap) + noise.hissed) + noise.inhaled;
+    power += y * y;
+    walls.tick(y);   // heard more as Space goes up, and not at all at 0
+    s.dry.left[i] = y + near * walls.left; s.dry.right[i] = y + near * walls.right;
+    // One picture of the wave, starting where it crosses upwards.
+    if (s.waveAt < 0) { if (y > 0 && s.near <= 0) s.waveAt = 0; }
+    if (s.waveAt >= 0 && s.waveAt < 384) { if (s.waveAt % 3 === 0) s.wave[s.waveAt / 3] = y; s.waveAt++; }
+    s.near = y;
+  }
+  tube.settle(n);
+  const room = s.reverb.set({ type: 3, decay: 1 }).run(s.dry), ceiling = x => { const a = Math.abs(x); return a <= 0.7 ? x : Math.sign(x) * (0.7 + 0.28 * Math.tanh((a - 0.7) / 0.28)); };
+  for (let i = 0; i < n; i++) {
+    output.left[i] = ceiling(s.dry.left[i] + room.left[i] * c.space);
+    output.right[i] = ceiling(s.dry.right[i] + room.right[i] * c.space);
+  }
+  s.level += (Math.sqrt(power / n) - s.level) * 0.12;
+  if (s.block++ % 10) return;
+  s.lab.show("state", { mouth: breath.mouth, level: s.level, x: reed.x, blowing: flows, hand, lungs: breath.lungs, endless, taking: !!breath.intake && breath.intake.t > 0, alone: on, count: alone.count, resting: alone.resting, midi, slip: reed.slipping, slips: reed.slips, tongue: reed.blockedTo });
+  if (s.waveAt >= 384) { s.lab.show("wave", s.wave.slice()); s.waveAt = -1; }
+}
+return { setup, process };
+})();
+const TINE = (() => {
+// A tine and a pickup. Struck metal in front of a magnet, as in an electric piano, and the same pickup in front of a plucked string.
+// CREDIT: the approach and the figures marked NE are from NACHTEULE by swtdr34mz (@errorkit), https://github.com/swtdr34mz-afk/NACHTEULE,
+// GPL-3.0-or-later, Copyright (C) 2026 swtdr34mz. It was tuned against jRhodes3d by Jeff Learman (CC BY 4.0). The code here is written afresh.
+const TAU = 2 * Math.PI, OVER = 4;   // the pickup bends the wave, which makes new overtones, so it is worked out at four times the rate
+const eased = (hz, rate) => 1 - Math.exp(-TAU * hz / rate);
+
+// ===== PART: SET OF MODES =====
+// One small spring for each partial, each with its own pitch, its own decay and its own loudness (rule 2). Bars, bells, drums, a string's box.
+// It has the tube's connection: arriving() and put(). A list of partials: at (times the note), lasts (times Ring), push (how much the air moves
+// it), back (how much of it whoever is blowing feels, 0 to 1) and loud (how much is heard).
+// Each block: run(), and settle() at the end. Each fast step: arriving(), put(). knock() sets every partial off at once, off the tongue.
+// Gives heard (the sound), ringing (how much the reed feels) and level(k).
+// push is moved by the rate, so it is the same bell at 44.1 and 48 kHz. With back at 1 what goes in is what is felt, as in any real thing. At 0 a
+// partial is pushed and never answers, which nothing real does: it rings on by itself whatever the reed is doing.
+function makeModes(list) {
+  const K = list.length, m = { heard: 0, ringing: 0 }, re = new Float64Array(K), im = new Float64Array(K), cos = new Float64Array(K), sin = new Float64Array(K), push = new Float64Array(K), back = new Float64Array(K), loud = Float64Array.from(list, p => p.loud);
+  let sum = 0;
+  // hz: the note. ring: seconds for it to fall 60 dB.
+  m.run = (fast, { hz, ring }) => {
+    for (let k = 0; k < K; k++) {
+      const p = list[k], turn = TAU * hz * p.at / fast, keep = Math.pow(10, -3 / (ring * p.lasts * fast));
+      cos[k] = keep * Math.cos(turn); sin[k] = keep * Math.sin(turn); push[k] = p.push / fast; back[k] = 0.5 * p.back;   // half, as the reed counts the wave coming back twice
+    }
+  };
+  m.arriving = soak => { let felt = 0; for (let k = 0; k < K; k++) felt += back[k] * re[k]; sum += Math.abs(felt); return (1 - soak) * felt; };
+  m.put = added => {
+    let out = 0;
+    for (let k = 0; k < K; k++) { const a = re[k] + push[k] * added, b = im[k]; re[k] = a * cos[k] - b * sin[k]; im[k] = a * sin[k] + b * cos[k]; out += loud[k] * im[k]; }
+    m.heard = out;
+  };
+  // each(k): how strongly partial k takes it, so no two knocks are alike (rule 5).
+  m.knock = (force, each) => { for (let k = 0; k < K; k++) re[k] += force * list[k].knock * each(k); };
+  m.settle = n => { const now = sum / (n * OVER); m.ringing += (now - m.ringing) * (now > m.ringing ? 0.3 : 0.12); sum = 0; };
+  m.level = k => Math.sqrt(re[k] * re[k] + im[k] * im[k]);
+  return m;
+}
+
+// ===== PART: PICKUP =====
+// A magnet and a coil. The magnet's pull on the metal is strongest straight in front of it and falls away on both sides, so as the metal swings past
+// the pull rises and falls. The coil hears only how fast the pull is changing. That is all there is to it, and it is why a pure swing comes out full of
+// overtones: small swings stay pure, big ones go past the middle and out the other side, and growl.
+// Checked against a real 1977 Rhodes (jRhodes3d by Jeff Learman, CC BY 4.0): four keys, soft to hard, overtones 2 to 4 within 0.3 to 2.2 dB.
+// Distances are in parts of the gap between the magnet and the metal, so a swing of 1 is as wide as the gap.
+// rest: how far to one side the metal is when still. Straight in front (0) it hears each swing twice, so the note's octave comes up. near: how many times
+// nearer than usual. What a dial does to these two belongs to the instrument.
+// Each block: run(). Each fast step: tick(where the metal is). Gives what the coil hears.
+function makePickup() {
+  const p = { rest: 0.38, near: 1, side: 0.18 }, pull = x => { const u = 1 + x * x + p.side * p.side; return 1 / (u * Math.sqrt(u)); };
+  let last = null, gain = 0, gainTo = 0, restTo = 0.38, nearTo = 1, ease = 0, a1 = 0, a2 = 0, b1 = 0, b2 = 0, f = [0, 0, 0, 0, 0], made = "";
+  // hz, swing: the note, and a middling swing of it, so that turning voicing or distance changes the sound and not how loud it is.
+  p.run = (fast, { rest, near, hz, swing }) => {
+    ease = 1 - Math.exp(-1 / (0.02 * fast));
+    const mark = [rest, near, hz, swing].join();
+    if (mark === made) return;
+    const w = TAU * 5200 / fast, al = Math.sin(w) / 1.6, a0 = 1 + al, k = (1 - Math.cos(w)) / 2 / a0;   // the coil itself: dull above 5.2 kHz (NE)
+    f = [k, 2 * k, k, -2 * Math.cos(w) / a0, (1 - al) / a0];
+    restTo = rest; nearTo = near;
+    let sum = 0, was = pull(-restTo);
+    for (let i = 1; i <= 128; i++) { const now = pull(swing * nearTo * Math.sin(TAU * i / 128) - restTo); sum += (now - was) ** 2; was = now; }
+    gainTo = 0.1 / Math.sqrt(sum / 128) / (128 * hz / fast);
+    if (!made) { gain = gainTo; p.rest = restTo; p.near = nearTo; }
+    made = mark;
+  };
+  p.clear = () => { last = null; made = ""; };
+  p.tick = x => {
+    gain += (gainTo - gain) * ease; p.rest += (restTo - p.rest) * ease; p.near += (nearTo - p.near) * ease;
+    const now = pull(x * p.near - p.rest), volts = last === null ? 0 : (now - last) * gain;
+    last = now;
+    const y = f[0] * volts + f[1] * a1 + f[2] * a2 - f[3] * b1 - f[4] * b2;
+    a2 = a1; a1 = volts; b2 = b1; b1 = y;
+    return y;
+  };
+  return p;
+}
+
+// ===== WHAT IS IN FRONT OF IT =====
+const table = (keys, values, m) => { let i = 0; while (i < keys.length - 2 && keys[i + 1] < m) i++; return values[i] + (values[i + 1] - values[i]) * Math.max(0, Math.min(1, (m - keys[i]) / (keys[i + 1] - keys[i]))); };
+const KEYS = [24, 35, 45, 50, 57, 62, 65, 71, 76, 81, 88, 100];
+const HARD = [2, 1.75, 1.6, 1.4, 1.05, 0.85, 0.68, 0.55, 0.38, 0.25, 0.13, 0.06], SOFT = [0.22, 0.21, 0.18, 0.15, 0.1, 0.08, 0.065, 0.055, 0.038, 0.024, 0.014, 0.008];   // how far a tine swings, hardest and softest (NE)
+const FADES = [1.5, 1.5, 1.7, 2.3, 3, 3.6, 4, 4.8, 6, 6.8, 9, 20];   // dB a second (NE)
+const TOUCHES = [[28, 40, 48, 60, 72, 84, 100], [0.085, 0.12, 0.15, 0.19, 0.22, 0.25, 0.3]];   // how long the hammer stays on, in parts of a swing (NE)
+// Each partial: at (times the note), fades (dB a second), push. push is how far it swings against the note, before the hammer has its say.
+function tine(m, hz, bell, dies) {   // dies: 1 as a real one's, less and the chime rings on
+  const up = Math.max(0, Math.min(1, (m - 28) / 73)), d = table(KEYS, FADES, m), low = Math.pow(2, (60 - m) / 24), own = ((m * 7919) % 97) / 97;   // own: each key its own, always the same
+  const high = 0.26 / (1 + Math.pow(2, (m - 66) / 6)) * Math.pow(10, -Math.max(0, 55 - m) * 0.55 / 20) / (0.82 * (1 - 0.45 * up)) * (1 - 0.45 * up) * bell, short = Math.pow(low, 0.3);
+  // The rod twice, a hair apart, as it is one prong of a fork: that is the slow movement in a long note. Then its three upper bends, the chime (NE).
+  return [{ at: 1, fades: d, push: 0.82 }, { at: 1 + (0.08 + 0.13 * own) / hz, fades: 1.9 * d, push: 0.09 },
+    { at: 7.15 + 0.3 * (own - 0.5), fades: 150 * dies / short + d, push: high * (3.9 + 1.5 * up) / 7.15 }, { at: 20.1, fades: 330 * dies / short + d, push: high * (3.6 + 7.4 * up) / 20.1 }, { at: 37.8, fades: 600 * dies / short + d, push: high * (1 + 9.8 * up) / 37.8 }];
+}
+// A steel string, plucked near its end and heard near its end. By guess: this is only to hear the pickup on something else.
+function string(m, hz) {
+  const d = 5 * Math.pow(2, (m - 52) / 24);
+  return Array.from({ length: 22 }, (_, i) => { const h = i + 1; return { at: h * Math.sqrt(1 + 0.00004 * h * h), fades: d * (1 + 0.35 * Math.sqrt(h) + 0.012 * h * h), push: 2.2 * Math.sin(Math.PI * h * 0.17) * Math.sin(Math.PI * h * 0.13) / (h * h) / (Math.sin(Math.PI * 0.17) * Math.sin(Math.PI * 0.13)) / 2.2 }; });
+}
+
+// What Voicing and Distance do. A string brings overtones of its own, so a little goes a long way. A tine is nearly pure and has only what the pickup
+// makes, so its dials reach further at the top. Both pass through the same place at 40% and 0,
+// where a real one's is: 0.38, by fitting four keys, which ran from 0.28 to 0.5. For a tine the purest is 0.5, so that is the bottom.
+const place = (c, wire) => wire ? { rest: 0.62 - 0.6 * c.voicing, near: Math.pow(1.9, c.distance) }
+  : { rest: c.voicing < 0.4 ? 0.5 - 0.3 * c.voicing : 0.38 * (1 - (c.voicing - 0.4) / 0.6), near: Math.pow(c.distance > 0 ? 3.8 : 2.4, c.distance) };
+
+// ===== THE INSTRUMENT =====
+const VOICES = 8, BELL = 6;
+function setup(lab, rate) {
+  const pair = () => ({ left: new Float32Array(128), right: new Float32Array(128) });
+  return { lab, rate, reverb: lab.reverb(), dry: pair(), block: 0, wave: new Float32Array(256), waveAt: -1, was: 0, newest: 0,
+    voices: Array.from({ length: VOICES }, () => ({ code: 0, on: false, midi: 0, hz: 0, swing: 1, modes: null, pickup: makePickup(), hit: 0, hitLong: 1, force: 0, held: false, damp: 0, through: 1, top: 0, level: 0 })) };
+}
+// A tine at 60% swings about as far as a real one played at a middling strength (jRhodes3d).
+function strike(v, code, c, fast) {
+  const m = Math.floor(code / 1000) % 1000, force = (code % 1000) / 999, wire = c.listen >= 0.5;
+  v.midi = m; v.hz = 440 * Math.pow(2, (m - 69) / 12);
+  const list = (wire ? string(m, v.hz) : tine(m, v.hz, c.bell * BELL * Math.max(1, Math.pow(c.bell / 0.4, 0.7)) * (0.12 + 0.88 * force), 1 / (1 + 2.5 * Math.max(0, c.bell - 0.4)))).filter(p => p.at * v.hz < 15000);
+  v.modes = makeModes(list.map(p => ({ at: p.at, lasts: 60 / p.fades, push: 1, back: 0, loud: p.push, knock: 0 })));   // struck alike, each heard by its own amount
+  const hard = wire ? 1.1 * table(KEYS, HARD, m) : table(KEYS, HARD, m), soft = table(KEYS, SOFT, m), swing = soft * Math.pow(hard / soft, Math.pow(force, wire ? 0.8 : 0.5));
+  v.wire = wire; v.swing = soft * Math.pow(hard / soft, 0.55); v.pickup.clear(); v.held = true; v.damp = 0; v.on = true; v.top = 1;
+  // The hammer: a push that rises and falls, shorter the harder it is hit. Its size is set so that the note itself swings as far as it should.
+  v.hitLong = Math.max(6, Math.round(fast * (wire ? 0.0009 : table(TOUCHES[0], TOUCHES[1], m) / v.hz) * (1.35 - 0.35 * force)));
+  let a = 0, b = 0; const w = TAU * v.hz / fast;
+  for (let i = 0; i < v.hitLong; i++) { const f = Math.sin(Math.PI * (i + 0.5) / v.hitLong); a += f * Math.cos(w * i); b += f * Math.sin(w * i); }
+  v.force = swing * fast / Math.sqrt(a * a + b * b) / (wire ? 1 : 0.9); v.hit = v.hitLong;
+  v.trim = (wire ? 0.6 : 1) * Math.pow(10, -(0.5 * Math.max(0, m - 66) - 0.08 * Math.max(0, 57 - m)) / 20);   // the ear hears the high ones loudest
+}
+function process(s, c, input, output, n) {
+  const fast = s.rate * OVER, { dry } = s, bypass = c.pickup < 0.5, opens = eased(30, s.rate);
+  dry.left.fill(0);
+  s.voices.forEach((v, i) => {
+    const code = Math.floor(c["note_" + (i + 1)] + 0.5);
+    if (code !== v.code) { v.code = code; if (code) { strike(v, code, c, fast); s.newest = i; } }
+    if (!v.on) return;
+    v.held = c["held_" + (i + 1)] >= 0.5;
+    v.damp += ((v.held ? 0 : 1) - v.damp) * (1 - Math.exp(-n / s.rate / 0.012));
+    v.modes.run(fast, { hz: v.hz, ring: 1 / (1 + 14 * v.damp * Math.pow(2, (v.midi - 60) / 30)) });
+    v.pickup.run(fast, { ...place(c, v.wire), hz: v.hz, swing: v.swing });
+    let most = 0;
+    for (let j = 0; j < n; j++) {
+      let y = 0, x = 0;
+      for (let o = 0; o < OVER; o++) { v.modes.put(v.hit > 0 ? v.force * Math.sin(Math.PI * (v.hit-- - 0.5) / v.hitLong) : 0); x = v.modes.heard; y = v.pickup.tick(x); }
+      v.through += ((bypass ? 0 : 1) - v.through) * opens;
+      const out = v.trim * (y * v.through + 0.141 * x / v.swing * (1 - v.through));   // without it: only where the metal is
+      dry.left[j] += out; most = Math.max(most, Math.abs(x));
+      if (i === s.newest) { if (s.waveAt < 0 && s.was <= 0 && x > 0) s.waveAt = 0; if (s.waveAt >= 0 && s.waveAt < 1024) { if (s.waveAt % 4 === 0) s.wave[s.waveAt / 4] = out; s.waveAt++; } s.was = x; }
+    }
+    v.level += (most - v.level) * (most > v.level ? 1 : 0.1);
+    if (most < 1e-5 && v.hit <= 0) v.on = false;
+  });
+  for (let j = 0; j < n; j++) dry.right[j] = dry.left[j];
+  const room = s.reverb.set({ type: 3, decay: 1 }).run(dry), ceiling = x => { const a = Math.abs(x); return a <= 0.7 ? x : Math.sign(x) * (0.7 + 0.28 * Math.tanh((a - 0.7) / 0.28)); };
+  for (let j = 0; j < n; j++) { output.left[j] = ceiling(1.1 * (dry.left[j] + room.left[j] * c.space)); output.right[j] = ceiling(1.1 * (dry.right[j] + room.right[j] * c.space)); }
+  if (s.block++ % 10) return;
+  const v = s.voices[s.newest];
+  s.lab.show("state", { rest: v.pickup.rest, reach: v.on ? v.level * v.pickup.near : 0, sounding: s.voices.filter(q => q.on && q.held).map(q => q.midi) });
+  if (s.waveAt >= 1024) { s.lab.show("wave", s.wave.slice()); s.waveAt = -1; }
+}
+return { setup, process };
+})();
+
+const EIGHTH = 0.5, STEPS = [[0, 2, 4, 5, 7, 9, 10], [0, 2, 3, 5, 7, 9, 10], [0, 2, 3, 5, 7, 8, 10], [0, 1, 3, 5, 7, 8, 10]];
+const PULSE = 0.25, BPM = 88, HOW_MANY = 3, PASS = 8, BREATH = 0.32;   // a pass is two bars, in quarter notes
+const TRIM_DB = [-7.5, -8.7, -10, -11.8, -9.5];   // so the five are as loud as each other: measured, playing the same tune
+const db = v => Math.pow(10, v / 20), blank = () => ({ left: new Float32Array(128), right: new Float32Array(128) });
+const FENCE_START = [[0.2, 0, 0], [0.5, 0.2, 0.5], [0.5, 0.5, 0.5], [0.5, 0.5, 0], [0.5, 0.35, 0.4]];
+const fenceSet = (string, space) => {
+  const v = { pitch: 13, string, ring: 9, lean: -0.35, vowel: 0, duck: 0, vibrato: 0.25, vib_part: 0, change: 0, speech: 0, learn: 0, phrase: 0, note: 0, stop: 0, repeat: 0, clear: 0, sync: 0, tempo: 32, scale: 6, mix: 1, speed: 0.4, room: 2, decay: 1, space, plain: 0, theme_count: 0, theme_long: 0, ring_mod: 0, lean_mod: 0, vowel_mod: 0 };
+  FENCE_START.forEach((d, q) => d.forEach((x, i) => { v[`v${q}_${i + 1}`] = x; v[`v${q}_${i + 1}_mod`] = 0; }));
+  for (let i = 1; i < 9; i++) v["hand_" + i] = 0;
+  return v;
+};
+const tineSet = listen => { const v = { force: 0.6, voicing: 0.4, distance: 0, bell: 0.4, space: 0.35, listen, pickup: 1 }; for (let i = 1; i < 9; i++) { v["note_" + i] = 0; v["held_" + i] = 0; } return v; };
+
+const LOW_STRINGS = 5, LOW_TINES = 6;   // the deep note has an instrument of its own, so the melody never takes its string away
+function setup(lab, rate) {
+  // Their own reverbs are silent here: one room does for all of them, and for Martin's voice.
+  const still = blank(), noRoom = { set() { return noRoom; }, run() { return still; } };
+  const quiet = { ...lab, show() {}, reverb: () => noRoom, modulation: () => ({ run: () => ({ q: [0, 0, 0, 0], value: {} }) }) };
+  const make = (box, set) => ({ box, set, state: box.setup(quiet, rate), out: blank(), rests: 1e9, count: 0, gain: 1 });
+  const s = {
+    lab, rate, beat: 0, block: 0, seed: 20261225, none: blank(), echo: lab.echo(), room: lab.reverb(), toEcho: blank(), toRoom: blank(), echoes: 0, wets: 0, wide: 0.5, speaks: 0,
+    bands: [make(FENCE, fenceSet(1, 0.3)), make(FENCE, fenceSet(0, 0.35)), make(WIND, { breath: 0.55, waver: 0.5, air: 0.3, space: 0.45, wander: 0, lungs: 30, inhale: 0.15, blow: 0, alone: 0, stop: 0, pitch: 5, scale: 6, note: 12, pads: 0, taps: 0 }), make(TINE, tineSet(0)), make(TINE, tineSet(1)), make(FENCE, fenceSet(1, 0.3)), make(TINE, tineSet(0))],
+    tunes: Array.from({ length: HOW_MANY }, () => ({ head: 0, notes: [], rungs: [] })), ask: 0, want: -1, running: false, round: 0, cycle: 0,
+    playing: false, tune: 0, start: 0, now: [], part: 0, deep: null, next: 0, note: -1, due: [], wasBar: -1, hold: null, last: null, dings: 0, wasHeld: false
+  };
+  return s;
+}
+const chance = s => { s.seed = (s.seed * 1664525 + 1013904223) >>> 0; return s.seed / 4294967296; };
+
+// Two bars of melody and two of silence, from Play until End. The tune stays as it is: what moves is the deep note under it.
+const ROUND = 16;
+// Under each round one deep note, held. Over four rounds they go as the chords of a dance track do, under a riff that stays as it is. Each scale has two ways,
+// and which one goes with the key. Mixolydian, Dorian, Minor, Phrygian: how far each is from the root, in semitones.
+const DEEP = [[[0, 9, 5, 10], [0, 10, 5, 0]], [[0, 3, 10, 5], [0, 10, 5, 0]], [[0, 8, 3, 10], [0, 8, 10, 0]], [[0, 8, 3, 10], [0, 8, 10, 0]]];
+function deepOf(s) {
+  const T = s.tunes[s.tune], scale = STEPS.findIndex(x => x.join() === T.steps.join());
+  let deep = T.root + DEEP[scale][T.root % 2][s.part % 4]; while (deep > 47) deep -= 12; while (deep < 36) deep += 12;
+  return deep;
+}
+function hushBass(s) {
+  if (!s.deep) return;
+  const low = s.bands[s.deep.band];
+  if (low.box === FENCE) low.set.stop = 1; else for (let k = 1; k < 9; k++) low.set["held_" + k] = 0;
+  s.due = s.due.filter(d => d.band !== s.deep.band);
+  s.deep = null;
+}
+// The deep note, for what is left of the two bars. The one before it stops.
+function bass(s, band) {
+  hushBass(s);
+  const long = s.start + PASS - 0.1 - s.beat;
+  if (band === 2 || long < 0.5) return;   // Wind has one breath, so it plays the melody alone
+  const at = band < 2 ? LOW_STRINGS : LOW_TINES, low = s.bands[at], midi = deepOf(s);
+  low.as = band;   // it is the same instrument as the melody's
+  for (const id of band < 2 ? ["string", "space"] : ["listen"]) low.set[id] = s.bands[band].set[id];
+  press(s, at, midi, 0.62, long, false);
+  s.deep = { band: at, midi, until: s.beat + long };
+}
+function beginPass(s, c, at) {
+  const T = s.tunes[s.tune];
+  s.part = s.round++;
+  s.start = s.cycle = at; s.next = 0; s.note = -1; s.playing = true;
+  if (s.hold) hushBass(s); else bass(s, Math.round(c.sound));
+  s.now = T.notes.map(n => n.pl);
+}
+
+// The delay and the room, shared by the riff and the voice. Delay is a dotted eighth, so it falls between the notes, and it goes on into the room. The deep note has
+// no delay and little room, or the low end would be mud. In the middle Reverb is as much as each instrument had by itself in sketch 28.
+const DOTTED = 0.75 * 60 / BPM, ROOMS = [0.3, 0.35, 0.45, 0.35, 0.35], DEEP_ROOM = 0.3, VOICE_ROOM = 0.2, VOICE_DELAY = 0.15, ECHO_ROOM = 0.35;
+// The ending. No chord and no arpeggio. The tune's own opening once more, a space, then the scale's second note, held, and down one step to home, which is left to
+// ring. Everything falls: home is never above the note the tune had got to, and the deep note under it falls to home as well.
+// Its notes are at [quarters, note, force, quarters long, 1 if it is the melody]. Asked for in bar one, it leaves out the opening.
+function cadence(s, c, T, short, playing) {
+  const at = n => T.rungs[Math.max(0, Math.min(T.rungs.length - 1, n.pl))], home = short ? 2 : 4, out = [], opening = T.notes.filter(n => n.b < 5).slice(0, 3);
+  const from = playing && s.last ? s.last : at(opening[opening.length - 1]);   // the melody note before the ending
+  let R = T.root; while (R + 12 <= from) R += 12;
+  let deep = T.root; while (deep > 47) deep -= 12; while (deep < 36) deep += 12;
+  if (!short) opening.forEach((n, i) => out.push([n.b / 2, at(n), 0.6, Math.min(3, (opening[i + 1]?.b ?? 6) / 2) - n.b / 2, 1]));
+  out.push([0, deep + (T.steps[1] === 1 ? 1 : 7), 0.5, home - 0.1, 0]);   // the fifth, or in Phrygian the note just over home, which its melody leans on too
+  out.push([home - 1, R + T.steps[1], 0.62, 0.98, 1]);
+  out.push([home, deep, 0.66, home, 0], [home, R, 0.78, home, 1]);
+  return out.sort((x, y) => x[0] - y[0]);
+}
+// Asked for in bar two, there is only time for the note that leans and home. Pressed on beat one, home is beat three. Later, the one that leans is beat four
+// and home is the very next downbeat, where it rings. The tune carries on until the step, and a step whose moment has gone is left out.
+function lateEnding(s, c) {
+  const into = s.beat - s.start, T = s.tunes[s.tune];
+  if (into < 4 || !T.notes.length) return;
+  if (!s.home) s.home = s.wantEnd && into <= 5 ? 6 : 8;   // a held pad pulses for as long as it can
+  if (into < s.home - 1) return;
+  const short = s.home === 6, from = short ? 1 : 3;
+  s.start += s.home - 1; s.span = short ? 3 : 5;
+  s.end = cadence(s, c, T, short, true).filter(e => e[0] >= from).map(e => [e[0] - from, ...e.slice(1)]).filter(e => e[0] >= s.beat - s.start - 0.1);
+  hushBass(s); s.due.forEach(d => { d.at = Math.min(d.at, s.beat); });
+  if (s.wantEnd) s.running = false;   // from End it stops here; from a held pad it comes round again
+  s.home = 0; s.endAt = 0; s.wantEnd = false; s.note = -1;
+}
+// Hold: the note he is on, four times a beat, the beat itself the hardest. The tune goes on in silence underneath, so letting go drops back in where it has got to.
+// It can't push the tune off its two bars: at the end of them it steps home as End does, and then the home note pulses for as long as it is held.
+function heldPad(s, c) {
+  if (c.hold < 0.5) { s.hold = null; if (!s.wantEnd) s.home = 0; return; }
+  if (s.end && s.endAt < s.end.length) { s.hold = null; return; }   // an ending always gets home first, and then the note it landed on pulses
+  const T = s.tunes[s.tune];
+  if (!s.hold) {
+    const from = s.last ?? (T.notes.length ? T.rungs[T.notes[T.notes.length - 1].pl] : 0);
+    if (!from) return;
+    s.hold = { from, next: (Math.floor(s.beat / PULSE + 0.02) + 1) * PULSE, index: s.playing ? s.note : -1, midi: from };
+  }
+}
+function onBar(s, c, bar) {
+  const at = bar * 4;
+  if (s.end) { if (at - s.start < s.span - 0.01) return; s.end = null; s.playing = false; s.note = -1; }
+  if (s.want >= 0) {   // a green pad: at once, whatever is playing
+    const pick = s.want < HOW_MANY ? s.want : s.tune;
+    s.want = -1;
+    if (s.tunes[pick].notes.length) { s.tune = pick; s.round = 0; s.running = true; beginPass(s, c, at); return; }
+  }
+  const T = s.tunes[s.tune];
+  if (s.playing && at - s.start > PASS - 0.01) { s.playing = false; s.note = -1; }
+  // End. Asked for in bar one, bar two is the ending. In bar two, see lateEnding. In the silence, an ending of two bars comes on the next bar.
+  if (s.wantEnd && (!s.playing || at - s.start === 4)) {
+    const short = s.playing;
+    s.wantEnd = false; s.running = false;
+    if (T.notes.length) { hushBass(s); s.span = short ? 4 : 8; s.end = cadence(s, c, T, short, short); s.endAt = 0; s.start = at; s.playing = true; s.note = -1; }
+    return;
+  }
+  if (s.running && !s.playing && at - s.cycle > ROUND - 0.01 && T.notes.length) beginPass(s, c, at);
+}
+
+function press(s, band, midi, force, long, tongue) {
+  const b = s.bands[band], v = b.set, slot = b.count++ % 8 + 1;
+  b.rests = 0; b.gone = false;
+  if (b.box === FENCE) v["hand_" + slot] = b.count * 1e6 + (midi - 51 + 500) * 1000 + Math.round(999 * force);
+  else if (b.box === TINE) { v["held_" + slot] = 1; v["note_" + slot] = b.count * 1e6 + midi * 1000 + Math.round(999 * force); s.due.push({ at: s.beat + long, band, slot }); }
+  else { while (midi < 45) midi += 12; while (midi > 79) midi -= 12; v.note = midi - 50; if (tongue) v.taps++; v.breath = 0.44 + 0.2 * force; v.pads = 1; b.until = s.beat + long; }
+}
+
+function process(s, c, input, output, n) {
+  const bpm = BPM, step = n / s.rate * bpm / 60, band = Math.round(c.sound);
+  const ask = Math.round(c.ask);
+  if (ask !== s.ask) {
+    s.ask = ask; const what = ask % 20;
+    if (what === 10) { s.want = -1; if (s.running) { if (s.end) s.running = false; else s.wantEnd = true; } }   // Hold is taking it home already: then it only has to stay there
+    else { s.wantEnd = false; s.home = 0; s.want = what; }
+  }
+  // A melody that is asked for starts now, and not on the next bar: the count moves on to a bar line, and what was sounding is let go.
+  const pick = s.want < 0 ? -1 : s.want < HOW_MANY ? s.want : s.tune;
+  if (pick >= 0 && Math.round(c[`t${pick}_head`])) {
+    const to = Math.ceil(s.beat / 4 - 1e-6) * 4;
+    hushBass(s); s.due.forEach(d => { d.at = 0; }); s.bands[2].until = 0;
+    s.hold = null;
+    s.beat = to; s.wasBar = -1; s.end = null; s.wantEnd = false; s.home = 0;
+  }
+  const bar = Math.floor((s.beat + step / 2) / 4);
+  for (let t = 0; t < HOW_MANY; t++) {
+    const head = Math.round(c[`t${t}_head`]), T = s.tunes[t];
+    const on = s.playing && t === s.tune, was = T.notes.map(x => x.pl);
+    const root = 48 + Math.floor(head % 1000 / 10) > 58 ? 36 + Math.floor(head % 1000 / 10) : 48 + Math.floor(head % 1000 / 10), mood = head && on && root === T.root && (head % 1e5 / 1000 | 0) === was.length;
+    if (head === T.head || (head && on && (s.end || bar === s.wasBar && !mood))) continue;   // Mood is heard at once. Another tune in the place of the one that is playing waits for its bar
+    T.head = head; const many = head % 1e5 / 1000 | 0, steps = STEPS[head % 10];
+    T.notes = head ? Array.from({ length: many }, (_, i) => { const v = Math.round(c[`t${t}_${i}`]); return { b: Math.floor(v / 1e4) / 4, pl: Math.floor(v % 1e4 / 100), f: v % 100 / 99 }; }) : [];
+    T.root = root; T.steps = steps; T.rungs = []; for (let o = -2; o < 4; o++) for (const x of steps) T.rungs.push(root + 12 * o + x);
+    if (head && on) {   // the same notes of it, with what Change had done to them, in the new scale
+      s.now = T.notes.map((x, i) => Math.max(0, Math.min(T.rungs.length - 1, x.pl + (s.now.length === was.length && was.length === many ? s.now[i] - was[i] : 0))));
+      if (!mood) s.next = T.notes.filter(x => s.start + x.b * EIGHTH < s.beat - step).length;
+      else if (s.note >= 0) {   // the note that is sounding moves too, if the new scale has another in its place
+        const to = T.rungs[s.now[s.note]], after = T.notes[s.note + 1], left = s.start + (after ? after.b * EIGHTH : PASS) - s.beat;
+        if (s.hold) s.hold.from = to; else if (to !== s.last && left > 0.2) press(s, band, to, 0.62, band === 2 && !after ? Math.max(0.2, left - 0.5) : left * 0.95, false);
+        s.last = to;
+      }
+    }
+    if (!head && on) { s.playing = false; s.note = -1; }
+  }
+
+  if (bar !== s.wasBar) { s.wasBar = bar; onBar(s, c, bar); }
+  const T = s.tunes[s.tune];
+  // Another instrument is heard at once: the old one stops, and the note it was on is played again on the new one. With nothing playing, one note, to hear it by.
+  if (band !== (s.wasBand ?? band)) {
+    const old = s.bands[s.wasBand], i = s.playing ? s.note : T.notes.length - 1;
+    old.gone = true; for (let k = 1; k < 9; k++) if (old.box === TINE) old.set["held_" + k] = 0; if (old.box === WIND) old.set.pads = 0;
+    s.due = s.due.filter(d => d.band !== s.wasBand);
+    if (i >= 0 && !s.end && !s.hold && T.notes[i]) {   // not in an ending: its notes aren't the tune's
+      const after = T.notes[i + 1], left = s.playing ? s.start + (after ? after.b * EIGHTH : T.notes[i].b * EIGHTH + 2) - s.beat : 2;
+      if (left > 0.12) press(s, band, T.rungs[Math.max(0, Math.min(T.rungs.length - 1, (s.playing ? s.now[i] : T.notes[i].pl)))], 0.7, left * 0.95, true);
+    }
+    if (s.deep || s.wasBand === 2) { hushBass(s); if (s.playing && s.running && !s.end && !s.hold) bass(s, band); }   // and so does the deep note
+  }
+  s.wasBand = band;
+  if (s.deep) { if (s.beat >= s.deep.until) hushBass(s); else if (s.playing && !s.end && T.notes.length && deepOf(s) !== s.deep.midi) bass(s, band); }   // it goes with Mood
+  heldPad(s, c);
+  const homeAlready = s.hold && s.hold.index === T.notes.length - 1 && (s.hold.from - T.root) % 12 === 0;   // an answer's last note. A question's isn't home, so it is taken there
+  if ((s.wantEnd || s.hold && !homeAlready) && s.playing && !s.end) lateEnding(s, c);
+  // A held note is kept short, or it rings over the next one and there is no pulse in it.
+  for (const b of s.bands) if (b.box === FENCE) b.set.ring = s.hold ? 1.3 : 9;
+  if (s.hold && s.beat + step / 2 >= s.hold.next) {
+    const near = T.rungs.reduce((a, m, i) => Math.abs(m - s.hold.from) < Math.abs(T.rungs[a] - s.hold.from) ? i : a, 0);
+    s.hold.midi = T.rungs.length ? T.rungs[Math.max(0, Math.min(T.rungs.length - 1, near))] : s.hold.from;
+    press(s, band, s.hold.midi, s.hold.next % 1 ? s.hold.next % 0.5 ? 0.42 : 0.55 : 0.8, PULSE * (band > 2 ? 0.4 : 0.6), true);
+    s.hold.next += PULSE; s.dings++;
+  }
+  while (s.end && s.endAt < s.end.length && s.beat + step / 2 >= s.start + s.end[s.endAt][0]) {
+    const [, midi, force, long, tune] = s.end[s.endAt++];
+    if (tune) s.last = midi;
+    if (tune) s.note = s.end.slice(0, s.endAt).filter(e => e[4]).length - 1;
+    if (tune || band !== 2) press(s, band, midi, force, long, false);   // Wind has one breath, so it plays the melody alone
+  }
+  while (s.playing && !s.end && s.next < T.notes.length && s.beat + step / 2 >= s.start + T.notes[s.next].b * EIGHTH - (band === 2 && s.next ? 0.05 * bpm / 60 : 0)) {
+    const i = s.next++, N = T.notes[i], after = T.notes[i + 1], up = Math.max(0, Math.min(T.rungs.length - 1, s.now[i])), before = i && !s.wasHeld ? T.rungs[Math.max(0, Math.min(T.rungs.length - 1, s.now[i - 1]))] : -1;
+    if (s.hold) { s.wasHeld = true; continue; }
+    s.wasHeld = false; s.last = T.rungs[s.now[i]];
+    const long = after ? Math.min(0.75, (after.b - N.b) * EIGHTH) : Math.min(5, PASS - N.b * EIGHTH);
+    press(s, band, T.rungs[up], N.f, band === 2 && !after ? Math.max(0.5, long - BREATH * bpm / 60) : long * 0.98, before === T.rungs[up]);
+    s.note = i;
+  }
+  s.due = s.due.filter(d => { if (s.beat < d.at) return true; s.bands[d.band].set["held_" + d.slot] = 0; return false; });
+  const wind = s.bands[2]; if (wind.set.pads && s.beat >= wind.until + 0.1) wind.set.pads = 0;
+  s.beat += step;
+
+  // The voice as it came in, and the melody under it. An instrument that has nothing to play is left to rest.
+  const loud = db(c.level + 1.5);
+  output.left.set(input.left); output.right.set(input.right);
+  const { toEcho, toRoom } = s, wasEcho = s.echoes, wasRoom = s.wets;
+  s.echoes += (c.delay - s.echoes) * 0.05; s.wets += (2 * c.reverb - s.wets) * 0.05;
+  let heard = 0;
+  for (let j = 0; j < n; j++) {
+    heard = Math.max(heard, Math.abs(input.left[j]), Math.abs(input.right[j]));
+    toEcho.left[j] = VOICE_DELAY * input.left[j]; toEcho.right[j] = VOICE_DELAY * input.right[j];
+    toRoom.left[j] = VOICE_ROOM * input.left[j]; toRoom.right[j] = VOICE_ROOM * input.right[j];
+  }
+  s.bands.forEach((b, i) => {
+    if ((b.rests += n / s.rate) > 14) return;
+    b.out.left.fill(0); b.out.right.fill(0);
+    b.box.process(b.state, b.set, s.none, b.out, n);
+    if (i === LOW_STRINGS) b.set.stop = 0;   // it was a press
+    const g = b.gone ? 0 : loud * db(TRIM_DB[b.as ?? i]);
+    const low = i >= LOW_STRINGS, space = ROOMS[b.as ?? i] * (low ? DEEP_ROOM : 1);
+    for (let j = 0; j < n; j++) {
+      b.gain += (g - b.gain) * 0.002;
+      const left = b.out.left[j] * b.gain, right = b.out.right[j] * b.gain;
+      output.left[j] += left; output.right[j] += right;
+      toRoom.left[j] += space * left; toRoom.right[j] += space * right;
+      if (!low) { toEcho.left[j] += left; toEcho.right[j] += right; }
+    }
+  });
+  // Both step back a little while somebody speaks, so that the words stay clear.
+  const duckTo = heard > 0.05 ? 1 : 0, wasDuck = s.speaks;
+  s.speaks += (duckTo - s.speaks) * (duckTo ? 0.05 : 0.006);
+  for (let j = 0; j < n; j++) { const e = wasEcho + (s.echoes - wasEcho) * j / n; toEcho.left[j] *= e; toEcho.right[j] *= e; }
+  const again = s.echo.set({ seconds: DOTTED, feedback: 0.3 + 0.25 * c.delay, pingPong: 0.7, tone: 0.35, flutter: 0.1 }).run(toEcho);
+  for (let j = 0; j < n; j++) {
+    const back = 1 - 0.45 * (wasDuck + (s.speaks - wasDuck) * j / n), left = again.left[j] * back, right = again.right[j] * back;
+    output.left[j] += left; output.right[j] += right;
+    toRoom.left[j] += ECHO_ROOM * left; toRoom.right[j] += ECHO_ROOM * right;
+  }
+  s.wide += (c.size - s.wide) * 0.02;
+  const big = Math.pow(2, 2 * s.wide - 1), wet = s.room.set({ type: 3, size: big, decay: big }).run(toRoom);   // half to twice, and the middle is sketch 29's
+  for (let j = 0; j < n; j++) {
+    const back = (1 - 0.45 * (wasDuck + (s.speaks - wasDuck) * j / n)) * (wasRoom + (s.wets - wasRoom) * j / n);
+    output.left[j] += wet.left[j] * back; output.right[j] += wet.right[j] * back;
+  }
+  const top = x => { const a = Math.abs(x); return a <= 0.8 ? x : Math.sign(x) * (0.8 + 0.18 * Math.tanh((a - 0.8) / 0.18)); };
+  for (let j = 0; j < n; j++) { output.left[j] = top(output.left[j]); output.right[j] = top(output.right[j]); }
+
+  if (s.block++ % 8) return;
+  s.lab.show("state", { beat: s.beat, bar, tune: s.tune, running: s.running, round: s.running ? Math.min(3, Math.floor((s.beat - s.cycle) / 4)) + 1 : 0, playing: s.playing, waiting: s.wantEnd || s.want >= 0 && s.tunes[s.want < HOW_MANY ? s.want : s.tune].notes.length > 0, want: s.want, ending: s.end ? s.end.filter(e => e[4]).map(e => [e[0], e[1]]) : null, wantEnd: !!s.wantEnd, span: s.span, off: s.start % 4, note: s.hold ? s.hold.index : s.note, head: s.tunes[s.tune].head, hold: s.hold ? s.hold.midi : 0, dings: s.dings, into: s.beat - s.start, notes: s.now.slice() });
+}
+
+</script>
+
+<!-- ===== NOTES =====
+  Undersong is a working title. Sketch 30, 25 Dec 2026: sketch 29 with a knob for the size of the room. Sketch 29 gave it a delay and a room of its own, shared by the riff and Martin's voice, and a knob for each. The melodies, the pads, the timing, the ending and the Launchpad layout are sketch 28's. Not judged by ear yet.
+  What it is: a melody maker for Martin to play while he reads. Three melodies, Dice, Hold and End on a Launchpad, and a slider for the mood.
+  In the plugin: everything here is in it: the melody maker, the voices, the delay and the room. It sits after ForeHead Looper on the same track, and Martin's voice goes through it. The voices are Fence Wire 15, Wind 8 and Tine 2, their code unchanged, with their own reverbs silent.
+  Rules: two bars of melody, two of silence, from a melody's pad until End. 4 to 7 notes, and mostly 4 to 6, from chord notes, the fourth and octaves. The question stops on the fourth, fifth, sixth or seventh. The answer has its rhythm and all but its last one to three notes, and comes home to the root or its octave. Both has one in each bar. The riff never changes: the deep note does, over four rounds.
+  Controller: the pads and faders are in rig-ctl, layouts/launchpad-mini-mk3/undersong.json, channel 8. The page hears any channel.
+  Not checked on the real Launchpad: whether its pads follow the CCs sent back to light them.
+-->
+</body>
+</html>

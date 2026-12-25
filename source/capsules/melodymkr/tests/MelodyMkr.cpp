@@ -1,0 +1,356 @@
+// MelodyMKR's own tests: that it makes and plays what the sketch does (SketchTakes.h), that the pads do what they say with the
+// window closed, that a project keeps its melody, that the host's buffer size changes nothing, and that nothing blows up.
+// Whether it sounds good is judged by ear. Run them with ./Tests "[capsule]".
+
+#include "SketchTakes.h"
+#include <Capsule.h>
+#include <algorithm>
+#include <bit>
+#include <catch2/catch_test_macros.hpp>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <map>
+#include <memory>
+#include <numbers>
+#include <random>
+#include <sstream>
+#include <string>
+#include <vector>
+
+namespace
+{
+using Values = std::map<std::string, float>;
+constexpr double rate = 48000.0;
+
+capsule::Settings settingsFrom (const Values& values)
+{
+    return capsule::Capsule::read ([&] (const auto& p) {
+        const auto found = values.find (p.id);
+        if (found != values.end())
+            return found->second;
+        if constexpr (requires { p.defaultIndex; })
+            return static_cast<float> (p.defaultIndex);
+        else
+            return static_cast<float> (p.defaultValue);
+    });
+}
+
+// The capsule in a host: its controls, and what it moves itself.
+struct Rig
+{
+    explicit Rig (std::uint32_t seed = 7u) : capsule (std::make_unique<capsule::Capsule> (seed)) { capsule->prepare (rate, settingsFrom (values)); }
+
+    std::vector<float> play (double seconds, int block = 256, float in = 0.0f)
+    {
+        std::vector<float> heard;
+        const auto count = static_cast<std::size_t> (block);
+        std::vector<float> left (count), right (count);
+        for (auto still = static_cast<long> (seconds * rate); still > 0; still -= block)
+        {
+            const auto now = static_cast<int> (std::min<long> (still, block));
+            std::fill (left.begin(), left.end(), in);
+            std::fill (right.begin(), right.end(), in);
+            capsule->process (left.data(), right.data(), now, settingsFrom (values));
+            capsule->takeMoves ([&] (const auto& p, float value) { values[p.id] = value; });
+            heard.insert (heard.end(), left.begin(), left.begin() + now);
+        }
+        return heard;
+    }
+    void press (const std::string& pad, double held = 0.05)
+    {
+        values[pad] = 1.0f;
+        play (held);
+        values[pad] = 0.0f;
+        play (0.02);
+    }
+    std::vector<float> shown (const std::string& list)
+    {
+        std::vector<float> found;
+        capsule->live ([&] (const char* name, std::span<const float> v) { if (list == name) found.assign (v.begin(), v.end()); });
+        return found;
+    }
+    float state (std::size_t i) { return shown ("state")[i]; }
+    std::vector<std::uint8_t> saved() const
+    {
+        std::vector<std::uint8_t> out;
+        capsule->saveData (out);
+        return out;
+    }
+
+    Values values;
+    std::unique_ptr<capsule::Capsule> capsule;
+};
+constexpr std::size_t atTune = 1, atRunning = 2, atRound = 3, atPlaying = 4, atEnding = 5, atHold = 8, atVoice = 13;
+
+float loudest (const std::vector<float>& x)
+{
+    auto top = 0.0f;
+    for (const auto v : x)
+        top = std::max (top, std::abs (v));
+    return top;
+}
+bool isFinite (float value) { return (std::bit_cast<std::uint32_t> (value) & 0x7f800000u) != 0x7f800000u; }   // whatever fast maths thinks
+
+std::string printed (const char* format, auto... values)
+{
+    std::array<char, 96> text {};
+    std::snprintf (text.data(), text.size(), format, values...);
+    return text.data();
+}
+}
+
+TEST_CASE ("The melodies are the sketch's", "[capsule][sketch]")
+{
+    for (std::size_t i = 0; i < takes::songs.size(); ++i)
+    {
+        const auto song = capsule::hooks::songOf (static_cast<std::uint32_t> (takes::firstSong + static_cast<int> (i) * takes::songStep));
+        std::string made = capsule::hooks::kindNames[static_cast<std::size_t> (song.kind)];
+        for (const auto& tune : song.tunes)
+        {
+            made += "|";
+            for (std::size_t n = 0; n < tune.count; ++n)
+                made += printed ("%g,%d,%.2f ", tune[n].beat, tune[n].place, tune[n].force);
+        }
+        made.pop_back();
+        CHECK (made == takes::songs[i]);
+    }
+}
+
+TEST_CASE ("The pads play what the sketch plays", "[capsule][sketch]")
+{
+    using capsule::Player;
+    for (const auto& take : takes::runs)
+    {
+        const auto player = std::make_unique<Player>();
+        player->prepare (44100.0);
+        capsule::hooks::Song song;
+        Player::Pads pads;
+        std::size_t scale = 0;
+        int key = 0, laid = 0, chosen = 0;
+        long at = 0, until = 0;
+        std::string played, what;
+        const auto lay = [&] {
+            ++laid;
+            for (std::size_t i = 0; i < song.tunes.size(); ++i)
+                player->setTune (i, capsule::Laid::of (song.tunes[i], key, scale, laid));
+        };
+        std::istringstream script (take.pressed);
+        std::string line;
+        while (std::getline (script, line, ';'))
+        {
+            std::istringstream words (line);
+            if (! (words >> until >> what))
+                continue;
+            for (; at < until; ++at)
+            {
+                for (const auto& done : player->run (pads))
+                    if (done.what == Player::Do::What::strike)
+                        played += printed ("%ld %zu %d %.3f %.3f; ", at, done.voice, done.midi, done.force, done.beats);
+                pads.pressed = Player::none;
+            }
+            if (what == "new" || what == "dice")
+            {
+                std::uint32_t number = 0;
+                words >> number >> key;
+                if (what == "new")
+                    words >> scale >> pads.voice;
+                song = capsule::hooks::songOf (number);
+                lay();
+                if (player->isRunning())
+                    pads.pressed = chosen;
+            }
+            else if (what == "q" || what == "a" || what == "b")
+                pads.pressed = chosen = what == "q" ? 0 : what == "a" ? 1 : 2;
+            else if (what == "end")
+                pads.pressed = Player::endPad;
+            else if (what == "hold" || what == "free")
+                pads.hold = what == "hold";
+            else if (what[0] == 'i')
+                pads.voice = static_cast<std::size_t> (what[1] - '0');
+            else if (const auto to = static_cast<std::size_t> (what[1] - '0'); to != scale)
+            {
+                scale = to;
+                lay();
+            }
+        }
+        CHECK (played == take.played);
+    }
+}
+
+TEST_CASE ("A melody starts at once, two bars and two of silence, until End", "[capsule]")
+{
+    Rig rig;
+    CHECK (loudest (rig.play (1.0)) < 1e-6f);
+    rig.values["play_2"] = 1.0f;
+    CHECK (loudest (rig.play (0.06)) > 0.01f);
+    rig.values["play_2"] = 0.0f;
+    CHECK (rig.state (atTune) == 1.0f);
+    const auto bar = 4.0 * 60.0 / 88.0;
+    rig.play (0.5 * bar);
+    for (int go = 0; go < 2; ++go)
+        for (int round = 1; round <= 4; ++round)
+        {
+            CHECK (std::lround (rig.state (atRound)) == round);
+            CHECK ((rig.state (atPlaying) > 0.5f) == (round < 3));
+            rig.play (bar);
+        }
+    rig.press ("quiet");
+    rig.play (bar);
+    CHECK (rig.state (atEnding) > 0.5f);
+    CHECK (rig.state (atRunning) < 0.5f);
+    rig.play (3.0 * bar);
+    CHECK (rig.state (atPlaying) < 0.5f);
+    rig.play (20.0);
+    CHECK (loudest (rig.play (1.0)) < 1e-3f);
+}
+
+TEST_CASE ("The tempo is the host's", "[capsule]")
+{
+    Rig rig;
+    rig.capsule->setTempo (120.0);
+    rig.press ("play_1");
+    rig.play (2.5);
+    CHECK (std::lround (rig.state (atRound)) == 2);
+    rig.play (2.0);
+    CHECK (std::lround (rig.state (atRound)) == 3);
+}
+
+TEST_CASE ("Hold pulses the note it is on, and lets go", "[capsule]")
+{
+    Rig rig;
+    rig.press ("play_1");
+    rig.play (0.5);
+    rig.values["hold"] = 1.0f;
+    rig.play (0.5);
+    CHECK (rig.state (atHold) > 0.5f);
+    rig.values["hold"] = 0.0f;
+    rig.play (0.1);
+    CHECK (rig.state (atHold) < 0.5f);
+}
+
+TEST_CASE ("Dice gives another melody in another key, and a scale's pad keeps both", "[capsule]")
+{
+    Rig rig;
+    const auto first = rig.shown ("song");
+    rig.press ("roll");
+    const auto second = rig.shown ("song");
+    CHECK (first[1] != second[1]);
+    CHECK (first != second);
+    const auto was = rig.saved();
+    rig.press ("mood_4");
+    rig.play (0.3);
+    CHECK (rig.saved() == was);
+    CHECK (rig.shown ("song")[2] == 3.0f);
+    CHECK (rig.values["mood"] == 0.0f);
+    // The slider, by hand: where it stops counts, and the scales it passes don't.
+    rig.values["mood"] = 2.0f;
+    rig.play (0.05);
+    CHECK (rig.shown ("song")[2] == 3.0f);
+    rig.values["mood"] = 3.0f;
+    rig.play (0.3);
+    CHECK (rig.shown ("song")[2] == 0.0f);
+}
+
+TEST_CASE ("The voices' pads move the switch, and the ones not in yet leave it", "[capsule]")
+{
+    Rig rig;
+    rig.press ("sound_5");
+    CHECK (rig.values["sound"] == 4.0f);
+    CHECK (rig.state (atVoice) == 4.0f);
+    rig.press ("sound_1");
+    CHECK (rig.values["sound"] == 4.0f);
+    rig.values["sound"] = 2.0f;
+    rig.play (0.1);
+    CHECK (rig.values["sound"] == 4.0f);
+    CHECK (rig.state (atVoice) == 4.0f);
+}
+
+TEST_CASE ("A project opens with its melody, and silent", "[capsule]")
+{
+    Rig a (3u);
+    a.press ("roll");
+    a.press ("play_3");
+    const auto kept = a.saved();
+    Rig b (99u);
+    CHECK (b.shown ("song") != a.shown ("song"));
+    b.capsule->loadData (kept);
+    CHECK (b.shown ("song") == a.shown ("song"));
+    CHECK (b.saved() == kept);
+    CHECK (loudest (b.play (1.0)) < 1e-6f);
+    CHECK (b.state (atTune) == 2.0f);
+    b.capsule->loadData ({});
+    CHECK (b.saved() == kept);
+}
+
+TEST_CASE ("The host's buffer size changes nothing", "[capsule]")
+{
+    std::vector<float> first;
+    for (const auto block : { 32, 128, 1024 })
+    {
+        Rig rig;
+        rig.play (1024.0 / rate, block);
+        rig.values["play_1"] = 1.0f;
+        const auto heard = rig.play (3.0, block);
+        if (first.empty())
+            first = heard;
+        auto apart = 0.0f;
+        for (std::size_t i = 0; i < heard.size(); ++i)
+            apart = std::max (apart, std::abs (heard[i] - first[i]));
+        CHECK (apart < 1e-6f);
+    }
+}
+
+TEST_CASE ("It carries on when the host prepares it again", "[capsule]")
+{
+    Rig a, b;
+    a.press ("play_1");
+    b.press ("play_1");
+    b.capsule->prepare (rate, settingsFrom (b.values));
+    CHECK (a.play (1.0) == b.play (1.0));
+}
+
+TEST_CASE ("What comes in goes through, and Input Mute stops it", "[capsule]")
+{
+    Rig rig;
+    rig.values["delay"] = rig.values["reverb"] = 0.0f;
+    rig.play (0.5);
+    CHECK (std::abs (rig.play (0.2, 256, 0.25f).back() - 0.25f) < 0.01f);
+    rig.values["input_mute"] = 1.0f;
+    rig.play (0.5, 256, 0.25f);
+    CHECK (std::abs (rig.play (0.1, 256, 0.25f).back()) < 1e-4f);
+}
+
+TEST_CASE ("Nothing makes it blow up", "[capsule]")
+{
+    for (const auto at : { 44100.0, 48000.0, 96000.0, 192000.0 })
+    {
+        INFO (at);
+        capsule::Capsule plugin (7u);
+        std::mt19937 random (11);
+        std::uniform_real_distribution<float> any (0.0f, 1.0f);
+        Values values;
+        plugin.prepare (at, settingsFrom (values));
+        std::vector<float> left (256), right (256);
+        for (int block = 0; block < static_cast<int> (6.0 * at / 256.0); ++block)
+        {
+            if (block % 20 == 0)
+            {
+                for (const auto* p : capsule::param::floats)
+                    values[p->id] = any (random) < 0.3f ? p->maximum : p->minimum + any (random) * (p->maximum - p->minimum);
+                for (const auto* p : capsule::param::stepped)
+                    values[p->id] = std::floor (any (random) * static_cast<float> (p->count) * 0.999f);
+                for (const auto* p : capsule::param::bools)
+                    values[p->id] = any (random) < 0.3f ? 1.0f : 0.0f;
+                plugin.setTempo (static_cast<double> (40.0f + 200.0f * any (random)));
+            }
+            for (std::size_t i = 0; i < left.size(); ++i)
+                left[i] = right[i] = any (random) - 0.5f;
+            plugin.process (left.data(), right.data(), 256, settingsFrom (values));
+            plugin.takeMoves ([&] (const auto& p, float value) { values[p.id] = value; });
+            for (std::size_t i = 0; i < left.size(); ++i)
+                REQUIRE ((isFinite (left[i]) && isFinite (right[i]) && std::abs (left[i]) <= 1.0f && std::abs (right[i]) <= 1.0f));
+        }
+    }
+}

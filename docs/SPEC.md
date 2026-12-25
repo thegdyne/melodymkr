@@ -5,13 +5,46 @@ edits this file (CONTRIBUTING.md).
 
 ## What it is
 
+A melody maker played live from pads, beside somebody reading. It makes its own melodies, plays them on its own voices, and shares its
+delay and room with what comes in.
+
 ## Targets
+
+Bitwig on Linux for playing live (VST3), after ForeHead Looper on the voice's track. Logic Pro on a Mac for trying it (AU). Played
+from a Novation Launchpad Mini MK3.
 
 ## Fixed identifiers
 
+Name MelodyMKR, bundle `com.ruminationlab.melodymkr`, codes `Mmkr` and `Rmlb`. Fixed once released.
+
 ## Parameters
 
+`Parameters.h`, listed in [CONTROLS.md](CONTROLS.md). The pads and Fine aren't saved. The melody is, as the capsule's own data: one
+number for the song, its key, and which of the three was on.
+
+## The melodies
+
+- One 20-bit number is one song: a question, its answer, and both in two bars. The same number is always the same song (`Hooks.h`).
+- A press starts at once: two bars of melody, two of silence, round and round until End. The riff never changes; the deep note under
+  it does, over four rounds.
+- Dice throws a new song in another key. While one is going, its new one starts at once, in a key close to the last.
+- Hold pulses the note it is on, four times a beat, and the tune goes on unheard underneath.
+- End takes it home: the ending always falls to the home note.
+- Mood changes the scale and keeps the melody. Of the slider, only where it stops counts.
+- The tempo is the host's, 88 if it gives none. It doesn't follow the host's play and stop, or its bar lines.
+
 ## Signal path
+
+1. Input and Input Mute. What comes in goes straight through.
+2. The melody and its deep note, on the voice chosen; then Level.
+3. A delay of a dotted eighth, for the melody and a little of the input, never the deep note. Then the room, for all of it.
+4. The delay and the room step back a little while there is somebody speaking. A ceiling just under 0 dB.
+
+It is 128 samples late, and works in blocks of 128 whatever the host's are.
+
+## Not in yet
+
+Gut, Steel and Wind: choosing one leaves the voice as it was. The Launchpad's lights.
 
 ## MIDI control
 

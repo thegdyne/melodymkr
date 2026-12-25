@@ -1,0 +1,32 @@
+test A melody starts at once and End takes it home
+tempo 88
+run 1 second
+listen 1 second
+expect silence
+set Question On
+listen 2 seconds
+expect sound
+set Question Off
+run 3 bars
+set End On
+run 0.2 seconds
+set End Off
+run 4 bars
+run 25 seconds
+listen 2 seconds
+expect silence
+
+test Both, with the host stopped
+set Both On
+listen 2 seconds
+expect sound
+
+test The voice goes through
+input tone 217.3
+run 1 second
+listen 2 seconds
+expect sound
+set Input Mute On
+run 25 seconds
+listen 2 seconds
+expect silence

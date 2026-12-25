@@ -1,0 +1,32 @@
+{
+  "plugin": "MelodyMKR",
+  "version": 1,
+  "channel": "all",
+  "message": "cc",
+  "parameters": [
+    {"id": "level", "name": "Level", "kind": "continuous", "cc": 22},
+    {"id": "delay", "name": "Delay", "kind": "continuous", "cc": 23},
+    {"id": "reverb", "name": "Reverb", "kind": "continuous", "cc": 24},
+    {"id": "size", "name": "Size", "kind": "continuous", "cc": 25},
+    {"id": "input_level", "name": "Input", "kind": "continuous", "cc": 41},
+    {"id": "mood", "name": "Mood", "kind": "choice", "cc": 51, "options": ["Phrygian", "Minor", "Dorian", "Mixolydian"]},
+    {"id": "sound", "name": "Instrument", "kind": "choice", "cc": 101, "options": ["Gut", "Steel", "Wind", "Tine", "String"], "values": "pedal"},
+    {"id": "input_mute", "name": "Input Mute", "kind": "toggle", "cc": 102},
+    {"id": "play_1", "name": "Question", "kind": "trigger", "cc": 91, "reaction": "momentary"},
+    {"id": "play_2", "name": "Answer", "kind": "trigger", "cc": 92, "reaction": "momentary"},
+    {"id": "play_3", "name": "Both", "kind": "trigger", "cc": 93, "reaction": "momentary"},
+    {"id": "roll", "name": "Dice", "kind": "trigger", "cc": 82, "reaction": "momentary"},
+    {"id": "quiet", "name": "End", "kind": "trigger", "cc": 84, "reaction": "momentary"},
+    {"id": "hold", "name": "Hold", "kind": "trigger", "cc": 71, "reaction": "momentary"},
+    {"id": "mood_1", "name": "Mixolydian", "kind": "trigger", "cc": 61, "reaction": "momentary"},
+    {"id": "mood_2", "name": "Dorian", "kind": "trigger", "cc": 62, "reaction": "momentary"},
+    {"id": "mood_3", "name": "Minor", "kind": "trigger", "cc": 63, "reaction": "momentary"},
+    {"id": "mood_4", "name": "Phrygian", "kind": "trigger", "cc": 64, "reaction": "momentary"},
+    {"id": "sound_1", "name": "Gut", "kind": "trigger", "cc": 31, "reaction": "momentary"},
+    {"id": "sound_2", "name": "Steel", "kind": "trigger", "cc": 32, "reaction": "momentary"},
+    {"id": "sound_3", "name": "Wind", "kind": "trigger", "cc": 33, "reaction": "momentary"},
+    {"id": "sound_4", "name": "Tine", "kind": "trigger", "cc": 34, "reaction": "momentary"},
+    {"id": "sound_5", "name": "String", "kind": "trigger", "cc": 35, "reaction": "momentary"},
+    {"id": "fine", "name": "Fine", "kind": "toggle", "cc": 99, "reaction": "momentary"}
+  ]
+}

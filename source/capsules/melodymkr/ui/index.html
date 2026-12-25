@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>MelodyMKR</title>
+<!-- MelodyMKR's page, made from sketch 30 (../handoff/sketch.html): the same panel, controls and screen, linked to the plugin,
+     which makes the melodies and plays them. Opened in a browser there is no plugin: the panel works, with no sound. -->
+<script type="module" src="./plugin/plugin.js"></script>
+<!-- The panel parts. These addresses work from disk and in the plugin (source/ui/PageFiles.cmake). -->
+<!-- pictures: fader_cap_bronze key_stop knob_brass_large vintage_dial vintage_knob vintage_screw vintage_slide -->
+<link rel="stylesheet" href="../../../library/rumination-lab/page/lab.css">
+<link rel="stylesheet" href="panel.css">
+<link rel="stylesheet" href="../../../library/rumination-lab/vintage/vintage.css">
+<script src="../../../library/rumination-lab/page/parts/strips.js"></script>
+<script src="../../../library/rumination-lab/page/lab.js"></script>
+<script src="../../../library/rumination-lab/vintage/strips.js"></script>
+<script src="../../../library/rumination-lab/vintage/vintage.js"></script>
+</head>
+<body>
+<style>
+  .us-deck { display: grid; gap: 14px; } .us-top { display: grid; gap: 14px; } .us-low { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  #melody .key-face { position: relative; } .us-dot { position: absolute; left: 50%; top: 53%; width: 42px; height: 34px; transform: translate(-50%, -50%); border-radius: 7px; pointer-events: none; }
+  #scales { gap: 12px; padding: 0 26px; justify-content: space-between; } #scales > * { flex: 1; } #scales .pill-btn { width: 100%; height: 50px; justify-content: center; font: 600 21px/1 "Barlow Semi Condensed", sans-serif; text-transform: none; letter-spacing: 0.02em; }
+  .us-deck .pane { padding: 12px 22px 14px; gap: 8px; } .us-line { gap: 16px; justify-content: space-evenly; align-items: center; } .us-deck h2 { text-align: left; padding-left: 14px; }
+  .us-deck .key-ctrl .key-label { font: 600 21px/25px "Barlow Semi Condensed", sans-serif; text-transform: none; letter-spacing: 0.03em; color: inherit; }
+  .us-deck .v-ctrl { font-size: 20px; } .us-deck .v-marks span { font-size: 18px; }
+  .us-fade { height: 190px; } .us-fade .fader-ctrl { height: 190px; } .us-deck .fader-ctrl .ctrl-label { font: 600 20px/24px "Barlow Semi Condensed", sans-serif !important; height: 24px !important; text-transform: none; letter-spacing: 0.03em; color: inherit; }
+  .input-strip, .input-strip span, .output-strip, .output-strip span, .panel-header .pill-btn { font-size: 14.5px; } .panel-header .pill-btn { height: 26px; }
+  #shape { gap: 6px; }
+  .us-marks { display: flex; flex-direction: column; justify-content: space-between; height: 138px; align-self: flex-start; margin-top: 6px; margin-left: 18px; } .us-marks button { all: unset; cursor: pointer; font: 600 24px/30px "Barlow Semi Condensed", sans-serif; opacity: 0.55; } .us-marks button.us-on { opacity: 1; }
+  #shape { justify-content: center; }
+  .us-dim { opacity: 0.38; }
+</style>
+
+<!-- ===== PANEL ===== -->
+<div class="panel" id="panel" style="width: 1500px;">
+  <div class="panel-header">
+    <div id="input"></div>
+    <div class="nameplate">MelodyMKR</div>
+    <div style="gap:28px;"><div class="subbrand">Rumination Lab</div><div id="fineButton" style="display:flex;gap:10px;"></div><div id="output"></div></div>
+  </div>
+  <div class="display" style="height: 400px;"><canvas id="screen" width="2880" height="816" style="width:100%;height:100%"></canvas></div>
+  <div class="us-deck">
+    <div class="us-top">
+      <section class="pane metal"><h2>Play</h2><div class="pane-row us-line" id="melody"></div></section>
+    </div>
+    <div class="us-low">
+      <section class="pane cream"><h2>Mood</h2><div class="pane-row us-line" id="shape"></div></section>
+      <section class="pane dark"><h2>Sound</h2><div class="pane-row us-line" id="instrument"></div></section>
+    </div>
+  </div>
+</div>
+
+<script>
+// Once the page is read: by then the link to the plugin is there (plugin.js), or there is none.
+window.addEventListener("DOMContentLoaded", () => {
+const plugin = window.plugin;
+const SOUNDS = ["Gut", "Steel", "Wind", "Tine", "String"], TUNES = 3;
+const c = Lab.controls([
+  { id: "input_level", name: "Input", min: -24, max: 12, def: 0, unit: "dB", cc: 41 },
+  { id: "input_mute", name: "Input Mute", kind: "toggle", cc: 102, help: "Stops what comes in" },
+  ...Array.from({ length: TUNES }, (_, i) => ({ id: "play_" + (i + 1), name: ["Question", "Answer", "Both"][i], kind: "trigger", cc: 91 + i, help: ["Two bars that end up in the air. ", "The same rhythm as the question, and it comes home. ", "The question in one bar and the answer in the next, twice as fast. "][i] + "Starts at once: two bars of it, two of silence, round and round until End. While another is going, it changes to this one. " + (i + 1) + " on the keyboard" })),
+  { id: "roll", name: "Dice", kind: "trigger", cc: 82, help: "Throws a new question and its answer, in another key. If one is going, its new one starts at once, in a key close to the last. D on the keyboard" },
+  { id: "quiet", name: "End", kind: "trigger", cc: 84, help: "Takes it home, and stops. In the silence, it comes back on the next bar for an ending. E on the keyboard" },
+  { id: "hold", name: "Hold", kind: "trigger", cc: 71, help: "While it is held, the note the tune is on pulses, four times a beat. Let go, and the tune drops back in where it has got to. At the end of the two bars, or after End, it comes home and the home note pulses for as long as it is held. H on the keyboard" },
+  { id: "mood", name: "Mood", min: 1, max: 4, def: 2, cc: 51, help: "Four scales, dark at the bottom and bright at the top. The same melody goes into another one at once. Up and down on the keyboard" },
+  ...["Mixolydian", "Dorian", "Minor", "Phrygian"].map((name, i) => ({ id: "mood_" + (i + 1), name, kind: "trigger", cc: 61 + i, help: "Goes straight to " + name + ". A pad on the Launchpad" })),
+  { id: "level", name: "Level", min: -24, max: 12, def: 0, unit: "dB", cc: 22, help: "How loud the melody is" },
+  { id: "delay", name: "Delay", min: 0, max: 1, def: 0.35, unit: "%", cc: 23, help: "Echoes a dotted eighth apart, from side to side, on the riff and a little on the voice. Not on the deep note" },
+  { id: "reverb", name: "Reverb", min: 0, max: 1, def: 0.5, unit: "%", cc: 24, help: "The room that the riff and the voice are both in. In the middle it is about what each instrument had before" },
+  { id: "size", name: "Size", min: 0, max: 1, def: 0.5, unit: "%", cc: 25, help: "How big the room is, and how long it rings: small and short on the left, big and long on the right. Reverb is how much of it is heard" },
+  { id: "sound", name: "Instrument", labels: SOUNDS, def: 3, cc: 101, help: "Which instrument is heard. It changes at once, in the middle of a tune too. Tine and String are in so far: Gut, Steel and Wind come later" },
+  ...SOUNDS.map((name, i) => ({ id: "sound_" + (i + 1), name, kind: "trigger", cc: 31 + i, help: "Goes straight to " + name + ". A pad on the Launchpad" })),
+  { id: "fine", name: "Fine", kind: "toggle", cc: 99 }
+]);
+
+Lab.look({ readable: true, fader: { track: 62, cap: [58, 43] } });
+const put = (id, part) => { document.getElementById(id).append(part.el); return part; };
+put("input", Lab.input(c)); put("fineButton", Lab.ccSwitch()); put("fineButton", Lab.fineButton(c.fine));
+const out = put("output", Lab.output());
+
+// What the plugin is playing (Capsule.h, live). Until it says, there is no melody.
+const SCALES = ["Mixolydian", "Dorian", "Minor", "Phrygian"], KEYS = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
+const KINDS = ["Bounce", "Drive", "Chord", "Answered", "Penta", "Octaves", "Arp", "Pedal", "Threes", "Dub"], MOST = 16;
+const seen = { beat: 0, tune: 0, running: false, round: 0, playing: false, ending: null, wantEnd: false, note: -1, hold: 0, dings: 0, into: 0, off: 0, span: 0, voice: 3, tempo: 88 };
+let song = null;   // { kind, key, scale, tunes: three of [{ b, midi }] }
+
+const keys = {};
+for (const [id, colour, lit] of [...Array.from({ length: TUNES }, (_, i) => ["play_" + (i + 1), "#6fcf5a", () => seen.running && seen.tune === i]), ["roll", "#f2d23a"], ["hold", "#ff9a3c"], ["quiet", "#ff5a4c"]]) {
+  keys[id] = put("melody", Lab.key(c[id], { symbol: "stop", width: 118, ...(lit ? { lit } : {}) }));
+  const dot = document.createElement("i"); dot.className = "us-dot"; dot.style.background = colour; keys[id].el.querySelector(".key-face").append(dot);   // its pad's colour on the Launchpad
+}
+const tall = document.createElement("div"); tall.className = "controls faders us-fade"; document.getElementById("shape").append(tall); tall.append(Lab.fader(c.mood).el);
+const marks = document.createElement("div"); marks.className = "us-marks"; document.getElementById("shape").append(marks);
+// A press for a moment, as a pad gives it. The plugin does the rest.
+const tap = id => { c[id].setNormalisedValue(1); setTimeout(() => c[id].setNormalisedValue(0), 90); };
+const names = SCALES.map((name, i) => { const b = document.createElement("button"); b.type = "button"; b.textContent = name; b.addEventListener("click", () => tap("mood_" + (i + 1))); marks.append(b); return b; });
+const scaleNow = () => 4 - Math.max(1, Math.min(4, Math.round(c.mood.getScaledValue())));   // its place in SCALES: bright at the top
+const showScale = () => names.forEach((b, i) => b.classList.toggle("us-on", i === scaleNow()));
+c.mood.valueChangedEvent.addListener(showScale); showScale();
+put("instrument", Vintage.slide(c.sound, { width: 74 }));
+for (const id of ["level", "delay", "reverb", "size"]) put("instrument", Vintage.dial(c[id], { size: 84 }));
+document.querySelectorAll(".pane").forEach(pane => Vintage.screws(pane, { size: 15 }));
+
+// From the computer's keyboard, when the window has it.
+const letGo = () => { if (c.hold.isOn()) c.hold.setNormalisedValue(0); };
+window.addEventListener("keyup", e => { if (e.key.toLowerCase() === "h") letGo(); });
+window.addEventListener("blur", letGo);
+const typed = { 1: "play_1", 2: "play_2", 3: "play_3", d: "roll", e: "quiet" };
+window.addEventListener("keydown", e => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.("input, [contenteditable]")) return;
+  const key = e.key.toLowerCase();
+  if (key === "arrowup" || key === "arrowdown") { e.preventDefault(); tap("mood_" + (1 + Math.max(0, Math.min(3, scaleNow() + (key === "arrowup" ? -1 : 1))))); return; }
+  if (key === "h") { e.preventDefault(); if (!e.repeat) c.hold.setNormalisedValue(1); return; }
+  if (!(key in typed)) return;
+  e.preventDefault(); document.activeElement?.blur?.();
+  if (!e.repeat) tap(typed[key]);
+});
+
+// ---- the screen
+const canvas = document.getElementById("screen"), g = canvas.getContext("2d"), W = canvas.width, H = canvas.height;
+const print = (text, x, y, size, colour, align = "left") => { g.font = `600 ${size}px "Barlow Semi Condensed", sans-serif`; g.fillStyle = colour; g.textAlign = align; g.fillText(text, x, y); };
+let dinged = 0, dingAt = 0;
+const noteName = m => KEYS[m % 12] + (Math.floor(m / 12) - 1);
+function draw() {
+  const L = 70, R = W - 70, both = seen.tune === 2;
+  g.fillStyle = "#0c0f10"; g.fillRect(0, 0, W, H);
+  if (!song) { print(plugin ? "Waiting for your DAW to run the plugin" : "Opened in a browser there is no plugin, so no sound", L, 92, 68, "#ffcf85"); return; }
+  const says = seen.ending && !seen.hold ? "Bringing it home" : seen.wantEnd ? "End is next" : seen.hold ? `Holding ${noteName(seen.hold)}`
+    : seen.running ? seen.playing ? `${c["play_" + (seen.tune + 1)].name}, bar ${seen.round} of 2` : `Silence, bar ${Math.max(1, seen.round - 2)} of 2` : "Press Question, Answer or Both";
+  print(says, L, 92, 68, seen.wantEnd ? "#ff9a4c" : seen.playing ? "#ffcf85" : "#f2e6c9");
+  print(`${song.kind}   ${KEYS[song.key]} ${SCALES[song.scale]}`, R, 86, 54, "#6fcfe6", "right");
+  // The melody: across is time, up is pitch.
+  const top = 150, low = 566;
+  g.strokeStyle = "#2b3133"; g.lineWidth = 3; g.strokeRect(L, top, R - L, low - top);
+  if (seen.ending) {
+    const m = seen.ending.map(e => e[1]), lo = Math.min(...m) - 2, hi = Math.max(...m) + 2, X = q => L + 90 + (R - L - 180) * q / seen.span, Y = v => low - 40 - (low - top - 110) * (v - lo) / (hi - lo);
+    for (let b = 0; b <= seen.span; b++) { g.fillStyle = (b + seen.off) % 4 ? "#1d2224" : "#54492f"; g.fillRect(X(b) - 2, top, 4, low - top); }
+    g.strokeStyle = "#54492f"; g.lineWidth = 6; g.beginPath(); seen.ending.forEach(([q, v]) => g.lineTo(X(q), Y(v))); g.stroke();
+    seen.ending.forEach(([q, v], i) => { const last = i === seen.ending.length - 1, lit = seen.note === i; g.fillStyle = lit ? "#fff1cf" : last ? "#6fcf9a" : "#ffb53a"; g.beginPath(); g.arc(X(q), Y(v), last ? 46 : lit ? 36 : 27, 0, 7); g.fill(); print(noteName(v), X(q), Y(v) - (last ? 62 : 44), last ? 48 : 40, "#c9b78f", "center"); if (last) print("home", X(q) + 70, Y(v) + 14, 44, "#6fcf9a"); });
+  } else {
+    const own = song.tunes[seen.tune], m = own.map(n => n.midi), lo = Math.min(...m) - 2, hi = Math.max(...m) + 2;
+    const X = b => L + 90 + (R - L - 180) * b / 16, Y = v => low - 40 - (low - top - 110) * (v - lo) / (hi - lo);
+    for (let b = 0; b <= 16; b += 2) { g.fillStyle = b % 8 ? "#1d2224" : "#54492f"; g.fillRect(X(b) - 2, top, 4, low - top); }
+    if (both) ["question", "answer"].forEach((what, i) => print(what, X(8 * i + 8) - 64, top + 46, 38, "#7d7360", "right"));
+    const hit = seen.dings !== dinged; if (hit) { dinged = seen.dings; dingAt = performance.now(); }
+    if (seen.hold && seen.playing) { g.fillStyle = "#8d8371"; g.fillRect(X(seen.into * 2) - 3, top, 6, low - top); }   // where the tune has got to, unheard
+    own.forEach((n, i) => {
+      const lit = seen.playing && seen.note === i, x = X(n.b), y = Y(n.midi);
+      g.fillStyle = lit ? "#fff1cf" : "#ffb53a"; g.beginPath(); g.arc(x, y, lit ? seen.hold && performance.now() - dingAt < 110 ? 50 : 36 : 27, 0, 7); g.fill();
+      print(noteName(n.midi), x, y - 44, 40, lit ? "#fff1cf" : "#c9b78f", "center");
+    });
+  }
+  // Two bars of melody, two of silence.
+  const y = 616, wide = (R - L) / 4;
+  for (let i = 0; i < 4; i++) {
+    const here = seen.running && !seen.wantEnd && i === seen.round - 1;
+    g.fillStyle = i > 1 ? here ? "#6b6455" : "#1f2426" : here ? "#ffb53a" : seen.running ? "#5d4a2c" : "#2f2a22"; g.fillRect(L + i * wide + 5, y, wide - 10, 66);
+    print(i > 1 ? "Silence" : "Melody", L + i * wide + 26, y + 48, 40, here ? i > 1 ? "#f2e6c9" : "#1a1206" : "#c9b78f");
+    if (here) { g.fillStyle = "#fff1cf"; g.fillRect(L + (i + (seen.beat % 4) / 4) * wide, y - 8, 6, 82); }
+  }
+  print(`${c.sound.text()}, ${+seen.tempo.toFixed(1)} BPM`, L, 766, 44, "#c9b78f");
+  [["#6fcf5a", "Melodies"], ["#f2d23a", "Dice"], ["#ff9a3c", "Hold"], ["#ff5a4c", "End"]].forEach(([colour, name], i) => { const x = 960 + i * 270; g.fillStyle = colour; g.fillRect(x, 734, 38, 38); print(name, x + 52, 768, 44, "#c9b78f"); });
+}
+
+draw();
+document.fonts?.ready.then(draw);
+c.sound.valueChangedEvent.addListener(draw);
+
+Lab.fit(document.getElementById("panel"), ...(plugin ? [0, 0] : [40, 60]));
+
+if (plugin) {
+  for (const [id, control] of Object.entries(c)) if (plugin.parameters.includes(id)) plugin.link(id, control);
+  plugin.onLive((live, changed) => {
+    if (changed.includes("out")) out.hit(live.out);
+    if (changed.includes("in")) c.input_level.showPeak?.(live.in);
+    if (!live.song || !live.state || !live.ends) return;
+    if (!["song", "state", "ends"].some(name => changed.includes(name))) return;
+    if (changed.includes("song") || !song) {
+      const [kind, key, scale] = live.song, wide = 1 + 2 * MOST;
+      song = { kind: KINDS[Math.round(kind)], key: Math.round(key), scale: Math.round(scale), tunes: Array.from({ length: TUNES }, (_, t) => {
+        const at = 3 + t * wide;
+        return Array.from({ length: Math.round(live.song[at]) }, (_, i) => ({ b: live.song[at + 1 + 2 * i], midi: Math.round(live.song[at + 2 + 2 * i]) }));
+      }) };
+    }
+    const [beat, tune, running, round, playing, ending, wantEnd, note, hold, dings, into, off, span, voice, tempo] = live.state;
+    const lit = seen.running + "/" + seen.tune;
+    Object.assign(seen, { beat, tune: Math.round(tune), running: running > 0.5, round: Math.round(round), playing: playing > 0.5, wantEnd: wantEnd > 0.5, note: Math.round(note), hold: Math.round(hold), dings: Math.round(dings), into, off: Math.round(off), span: Math.round(span), voice: Math.round(voice), tempo });
+    const last = [];
+    for (let i = 0; i < live.ends.length; i += 2) if (live.ends[i] >= 0) last.push([live.ends[i], Math.round(live.ends[i + 1])]);
+    seen.ending = ending > 0.5 && last.length ? last : null;
+    if (lit !== seen.running + "/" + seen.tune) for (let i = 1; i <= TUNES; i++) keys["play_" + i].show();
+    Lab.inTurn(canvas, draw);
+  });
+}
+window.c = c;   // for trying things from a browser's console
+});
+</script>
+</body>
+</html>
