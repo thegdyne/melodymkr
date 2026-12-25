@@ -1,7 +1,7 @@
-==> hold-music 8c56cf2, 25 Dec 20:03
+==> hold-music 8c56cf2, 25 Dec 22:38
 HEAD is now at 8c56cf2 0.1.1: its version everywhere a release has it, and the Mac zip's script [package]
 ==> Building the test host
-HEAD is now at c63abe7 Tube: as much memory as the sketch's, so a leap leaves the same wave behind [skip ci]
+HEAD is now at ad93606 MIDI: one channel for the default CCs, or all of them [skip ci]
 -- Configuring juceaide
 -- Building juceaide
 -- Exporting juceaide
@@ -41,12 +41,12 @@ HEAD is now at 8c56cf2 0.1.1: its version everywhere a release has it, and the M
 [0/2] Re-checking globbed directories...
 ninja: no work to do.
 ==> Unit tests
-Randomness seeded to: 3743685958
+Randomness seeded to: 1056913157
 ===============================================================================
 All tests passed (234203 assertions in 189 test cases)
 
 Filters: [.write-controls-doc] [.write-controls-doc]
-Randomness seeded to: 2427360175
+Randomness seeded to: 2173697514
 ===============================================================================
 All tests passed (2 assertions in 1 test case)
 
@@ -92,7 +92,7 @@ ninja: no work to do.
 [0/2] Re-checking globbed directories...
 ninja: no work to do.
 ==> Playing Hold Music, installed 24 Dec 18:32, 4 script(s) of its own
-Hold Music 0.1.1, AudioUnit, 25 Dec 2026 8:03:52pm
+Hold Music 0.1.1, AudioUnit, 25 Dec 2026 10:39:37pm
       Every plugin: opens, and drums come through
 PASS  Every plugin: opens, and drums come through
       Every plugin: any sample rate and block size
@@ -205,5 +205,5 @@ ninja: no work to do.
 Builds/package/zip/AU/Hold Music.component: replacing existing signature
 Builds/package/zip/VST3/Hold Music.vst3: replacing existing signature
 Builds/package/zip/Standalone/Hold Music.app: replacing existing signature
-PACKAGED: ~/Desktop/Hold Music-0.1.1-macOS.zip, 129M, 10845e038f619cadfff7883b7be926df363096be5d4c960aa93587e30f1c1a16
+PACKAGED: ~/Desktop/Hold Music-0.1.1-macOS.zip, 129M, ea5fd945d7d8a341ce94408e409e38af207d1d44c0279c600f7ff32e8bbeeb4a
 ==> ALL PASSED: 8c56cf2 0.1.1: its version everywhere a release has it, and the Mac zip's script [package]
