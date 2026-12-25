@@ -7,7 +7,7 @@
      which makes the melodies and plays them. Opened in a browser there is no plugin: the panel works, with no sound. -->
 <script type="module" src="./plugin/plugin.js"></script>
 <!-- The panel parts. These addresses work from disk and in the plugin (source/ui/PageFiles.cmake). -->
-<!-- pictures: fader_cap_bronze key_stop knob_brass_large vintage_dial vintage_knob vintage_screw vintage_slide -->
+<!-- pictures: fader_cap_bronze key_stop knob_brass_large vintage_dial_black vintage_knob_bar vintage_screw vintage_slide -->
 <link rel="stylesheet" href="../../../library/rumination-lab/page/lab.css">
 <link rel="stylesheet" href="panel.css">
 <link rel="stylesheet" href="../../../library/rumination-lab/vintage/vintage.css">
@@ -26,6 +26,8 @@
   .us-deck .v-ctrl { font-size: 20px; } .us-deck .v-marks span { font-size: 18px; }
   .us-fade { height: 190px; } .us-fade .fader-ctrl { height: 190px; } .us-deck .fader-ctrl .ctrl-label { font: 600 20px/24px "Barlow Semi Condensed", sans-serif !important; height: 24px !important; text-transform: none; letter-spacing: 0.03em; color: inherit; }
   .input-strip, .input-strip span, .output-strip, .output-strip span, .panel-header .pill-btn { font-size: 14.5px; } .panel-header .pill-btn { height: 26px; }
+  .us-ring { position: absolute; left: -10%; top: -10%; width: 120%; height: 120%; pointer-events: none; } .us-value { font: 600 22px/26px "Barlow Semi Condensed", sans-serif; color: #ffb53a; text-align: center; min-width: 96px; }
+  #instrument .v-name { margin-top: 10px; }
   #shape { gap: 6px; }
   .us-marks { display: flex; flex-direction: column; justify-content: space-between; height: 138px; align-self: flex-start; margin-top: 6px; margin-left: 18px; } .us-marks button { all: unset; cursor: pointer; font: 600 24px/30px "Barlow Semi Condensed", sans-serif; opacity: 0.55; } .us-marks button.us-on { opacity: 1; }
   #shape { justify-content: center; }
@@ -99,7 +101,29 @@ const scaleNow = () => 4 - Math.max(1, Math.min(4, Math.round(c.mood.getScaledVa
 const showScale = () => names.forEach((b, i) => b.classList.toggle("us-on", i === scaleNow()));
 c.mood.valueChangedEvent.addListener(showScale); showScale();
 put("instrument", Vintage.slide(c.sound, { width: 74 }));
-for (const id of ["level", "delay", "reverb", "size"]) put("instrument", Vintage.dial(c[id], { size: 84 }));
+// Each knob has a lit arc round it as far as it is turned, and its value under its name: from across a stage a dial's own mark is too small to see.
+// Level's arc grows from 0 dB, either way.
+function lit(state, from = 0) {
+  const { el } = Vintage.dial(state, { size: 98, kind: "bar" }), face = el.querySelector(".v-face"), ring = document.createElement("canvas"), g = ring.getContext("2d"), says = document.createElement("div");
+  ring.className = "us-ring"; says.className = "us-value"; face.append(ring); el.append(says);
+  const turn = v => (-225 + 270 * v) * Math.PI / 180;
+  const show = () => {
+    says.textContent = state.text();
+    const across = Math.round(ring.getBoundingClientRect().width * (window.devicePixelRatio || 1)), at = state.getNormalisedValue();
+    if (!across) return;
+    if (ring.width !== across) ring.width = ring.height = across;
+    g.setTransform(across / 2.4, 0, 0, across / 2.4, across / 2, across / 2);
+    g.clearRect(-1.2, -1.2, 2.4, 2.4); g.lineCap = "round";
+    const arc = (a, b, colour, wide) => { g.strokeStyle = colour; g.lineWidth = wide; g.beginPath(); g.arc(0, 0, 1.07, turn(Math.min(a, b)), turn(Math.max(a, b))); g.stroke(); };
+    arc(0, 1, "#0b0a08", 0.15);
+    arc(from, at, "rgba(255,160,40,0.35)", 0.2); arc(from, at, "#ffb53a", 0.1);
+  };
+  state.valueChangedEvent.addListener(() => Lab.inTurn(ring, show));
+  new ResizeObserver(show).observe(ring);
+  show();
+  return { el };
+}
+for (const id of ["level", "delay", "reverb", "size"]) put("instrument", lit(c[id], id === "level" ? 2 / 3 : 0));
 document.querySelectorAll(".pane").forEach(pane => Vintage.screws(pane, { size: 15 }));
 
 // From the computer's keyboard, when the window has it.
