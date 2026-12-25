@@ -26,6 +26,7 @@
     {"id": "input_level", "name": "Input", "kind": "continuous", "cc": 41},
     {"id": "mood", "name": "Mood", "kind": "choice", "cc": 51, "options": ["Phrygian", "Minor", "Dorian", "Mixolydian"]},
     {"id": "sound", "name": "Instrument", "kind": "choice", "cc": 101, "options": ["Gut", "Steel", "Wind", "Tine", "String"], "values": "pedal"},
+    {"id": "delay_time", "name": "Delay Time", "kind": "choice", "cc": 103, "options": ["1/16", "1/8", "1/8 dot", "1/4", "1/4 dot"], "values": "pedal"},
     {"id": "input_mute", "name": "Input Mute", "kind": "toggle", "cc": 102},
     {"id": "play_1", "name": "Question", "kind": "trigger", "cc": 91, "reaction": "momentary"},
     {"id": "play_2", "name": "Answer", "kind": "trigger", "cc": 92, "reaction": "momentary"},

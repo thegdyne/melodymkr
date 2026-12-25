@@ -35,6 +35,8 @@ inline constexpr params::FloatParameter stringRing { "string_ring", "String Ring
 
 // Dark at the bottom of the slider, bright at the top. The scales in Player.h go the other way.
 inline constexpr params::SteppedParameter mood { "mood", "Mood", { "Phrygian", "Minor", "Dorian", "Mixolydian" }, 4, 1, 1 };
+// How far apart the echoes are: notes, so they keep to the tempo. How many beats each is, is in Sound.h.
+inline constexpr params::SteppedParameter delayTime { "delay_time", "Delay Time", { "1/16", "1/8", "1/8 dot", "1/4", "1/4 dot" }, 5, 2, 1 };
 inline constexpr params::SteppedParameter sound { "sound", "Instrument", { "Gut", "Steel", "Wind", "Tine", "String" }, 5, 3, 1 };
 
 inline constexpr params::BoolParameter inputMute { "input_mute", "Input Mute", false, 1 };
@@ -62,7 +64,7 @@ inline constexpr std::array floats { &level, &delay, &reverb, &size, &inputLevel
                                      &windBreath, &windAir, &windVibrato,
                                      &tineVoicing, &tineDistance, &tineBell,
                                      &stringVoicing, &stringDistance, &stringRing };
-inline constexpr std::array stepped { &mood, &sound };
+inline constexpr std::array stepped { &mood, &sound, &delayTime };
 inline constexpr std::array bools { &inputMute, &play1, &play2, &play3, &roll, &quiet, &hold, &mood1, &mood2, &mood3, &mood4,
                                     &sound1, &sound2, &sound3, &sound4, &sound5, &fine };
 }

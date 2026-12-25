@@ -78,6 +78,7 @@ public:
         Settings s;
         s.mix.levelDb = static_cast<double> (get (param::level));
         s.mix.delay = part (param::delay);
+        s.mix.echoBeats = echoBeats[index (param::delayTime)];
         s.mix.reverb = part (param::reverb);
         s.mix.size = part (param::size);
         const auto seconds = [&] (const params::FloatParameter& p) { return static_cast<double> (get (p)); };

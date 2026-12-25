@@ -420,6 +420,30 @@ TEST_CASE ("The voices' pads move the switch, and all five sound", "[capsule]")
     CHECK (std::lround (rig.state (atVoice)) == 2);
 }
 
+TEST_CASE ("The echoes are as far apart as Delay Time says, at any tempo", "[capsule]")
+{
+    static_assert (capsule::echoBeats.size() == static_cast<std::size_t> (capsule::param::delayTime.count));
+    for (const auto tempo : { 88.0, 120.0 })
+        for (std::size_t time = 0; time < capsule::echoBeats.size(); ++time)
+        {
+            Rig rig;
+            rig.capsule->setTempo (tempo);
+            rig.values["delay"] = 100.0f;
+            rig.values["reverb"] = 0.0f;
+            rig.values["delay_time"] = static_cast<float> (time);
+            rig.play (4.0);   // until it has got there
+            rig.play (0.005, 240, 1.0f);   // a click, in
+            const auto heard = rig.play (2.0);
+            // The click itself has gone after 20 ms. What comes next is the first echo.
+            const auto from = heard.begin() + static_cast<long> (0.02 * rate);
+            const auto top = std::max_element (from, heard.end(), [] (float a, float b) { return std::abs (a) < std::abs (b); });
+            const auto after = static_cast<double> (top - heard.begin()) / rate;
+            INFO (tempo << " BPM, " << capsule::echoBeats[time] << " beats: heard after " << after << " s");
+            CHECK (std::abs (*top) > 0.01f);
+            CHECK (std::abs (after - capsule::echoBeats[time] * 60.0 / tempo) < 0.01);
+        }
+}
+
 TEST_CASE ("Each voice has three dials: each changes its sound, and no other voice's", "[capsule]")
 {
     const std::array<std::array<const params::FloatParameter*, 3>, 5> dials { {

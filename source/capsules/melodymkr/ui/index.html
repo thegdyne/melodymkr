@@ -7,7 +7,7 @@
      which makes the melodies and plays them. Opened in a browser there is no plugin: the panel works, with no sound. -->
 <script type="module" src="./plugin/plugin.js"></script>
 <!-- The panel parts. These addresses work from disk and in the plugin (source/ui/PageFiles.cmake). -->
-<!-- pictures: fader_cap_bronze key_stop knob_brass_large vintage_dial vintage_knob vintage_screw vintage_slide -->
+<!-- pictures: fader_cap_bronze key_stop knob_brass_large vintage_dial_black vintage_knob_bar vintage_screw vintage_slide -->
 <link rel="stylesheet" href="../../../library/rumination-lab/page/lab.css">
 <link rel="stylesheet" href="panel.css">
 <link rel="stylesheet" href="../../../library/rumination-lab/vintage/vintage.css">
@@ -18,7 +18,7 @@
 </head>
 <body>
 <style>
-  .us-deck { display: grid; gap: 14px; } .us-top { display: grid; gap: 14px; } .us-low { display: grid; grid-template-columns: 300px 1fr 1fr; gap: 14px; }
+  .us-deck { display: grid; gap: 14px; } .us-top { display: grid; gap: 14px; } .us-low { display: grid; grid-template-columns: 270px 530px 1fr; gap: 14px; }
   #melody .key-face { position: relative; } .us-dot { position: absolute; left: 50%; top: 53%; width: 42px; height: 34px; transform: translate(-50%, -50%); border-radius: 7px; pointer-events: none; }
   #scales { gap: 12px; padding: 0 26px; justify-content: space-between; } #scales > * { flex: 1; } #scales .pill-btn { width: 100%; height: 50px; justify-content: center; font: 600 21px/1 "Barlow Semi Condensed", sans-serif; text-transform: none; letter-spacing: 0.02em; }
   .us-deck .pane { padding: 12px 22px 14px; gap: 8px; } .us-line { gap: 16px; justify-content: space-evenly; align-items: center; } .us-deck h2 { text-align: left; padding-left: 14px; }
@@ -26,11 +26,13 @@
   .us-deck .v-ctrl { font-size: 20px; } .us-deck .v-marks span { font-size: 18px; }
   .us-fade { height: 190px; } .us-fade .fader-ctrl { height: 190px; } .us-deck .fader-ctrl .ctrl-label { font: 600 20px/24px "Barlow Semi Condensed", sans-serif !important; height: 24px !important; text-transform: none; letter-spacing: 0.03em; color: inherit; }
   .input-strip, .input-strip span, .output-strip, .output-strip span, .panel-header .pill-btn { font-size: 14.5px; } .panel-header .pill-btn { height: 26px; }
+  .us-ring { position: absolute; left: -10%; top: -10%; width: 120%; height: 120%; pointer-events: none; } .us-value { font: 600 22px/26px "Barlow Semi Condensed", sans-serif; color: #ffb53a; text-align: center; min-width: 96px; }
+  #instrument .v-name { margin-top: 10px; }
   #shape { gap: 6px; }
   .us-marks { display: flex; flex-direction: column; justify-content: space-between; height: 138px; align-self: flex-start; margin-top: 6px; margin-left: 18px; } .us-marks button { all: unset; cursor: pointer; font: 600 24px/30px "Barlow Semi Condensed", sans-serif; opacity: 0.55; } .us-marks button.us-on { opacity: 1; }
   #shape { justify-content: center; }
   .us-dim { opacity: 0.38; }
-  .us-three { display: flex; gap: 16px; } .us-three .v-ctrl { width: 104px; }
+  .us-three { display: flex; gap: 12px; } #mix { gap: 6px; } #mix .v-name { margin-top: 10px; } .us-three .v-ctrl, #mix .v-ctrl { width: 104px; } #mix .v-name, #mix .us-value { white-space: nowrap; }
 </style>
 
 <!-- ===== PANEL ===== -->
@@ -48,7 +50,7 @@
     <div class="us-low">
       <section class="pane cream"><h2>Mood</h2><div class="pane-row us-line" id="shape"></div></section>
       <section class="pane dark"><h2>Voice</h2><div class="pane-row us-line" id="instrument"></div></section>
-      <section class="pane metal"><h2>Mix</h2><div class="pane-row us-line" id="mix"></div></section>
+      <section class="pane dark"><h2>Mix</h2><div class="pane-row us-line" id="mix"></div></section>
     </div>
   </div>
 </div>
@@ -57,7 +59,7 @@
 // Once the page is read: by then the link to the plugin is there (plugin.js), or there is none.
 window.addEventListener("DOMContentLoaded", () => {
 const plugin = window.plugin;
-const SOUNDS = ["Gut", "Steel", "Wind", "Tine", "String"], TUNES = 3;
+const SOUNDS = ["Gut", "Steel", "Wind", "Tine", "String"], TUNES = 3, ECHO_BEATS = [0.25, 0.5, 0.75, 1, 1.5];   // Time's five, as in Sound.h
 // Three dials for each voice. Only the voice that is on shows its three.
 const VOICE_DIALS = [
   [{ id: "gut_finger", name: "Finger", min: 0, max: 1, def: 0.5, unit: "%", help: "How it is plucked: soft flesh on the left, a nail near the bridge on the right. From the next note" },
@@ -86,7 +88,8 @@ const c = Lab.controls([
   { id: "mood", name: "Mood", min: 1, max: 4, def: 2, cc: 51, help: "Four scales, dark at the bottom and bright at the top. The same melody goes on in it from its next note. Up and down on the keyboard" },
   ...["Mixolydian", "Dorian", "Minor", "Phrygian"].map((name, i) => ({ id: "mood_" + (i + 1), name, kind: "trigger", cc: 61 + i, help: "Goes straight to " + name + ". A pad on the Launchpad" })),
   { id: "level", name: "Level", min: -24, max: 12, def: 0, unit: "dB", cc: 22, help: "How loud the melody is" },
-  { id: "delay", name: "Delay", min: 0, max: 1, def: 0.35, unit: "%", cc: 23, help: "Echoes a dotted eighth apart, from side to side, on the riff and a little on the voice. Not on the deep note" },
+  { id: "delay", name: "Delay", min: 0, max: 1, def: 0.35, unit: "%", cc: 23, help: "How much echo there is, from side to side, on the riff and a little on the voice. Not on the deep note" },
+  { id: "delay_time", name: "Time", labels: ["1/16", "1/8", "1/8 dot", "1/4", "1/4 dot"], def: 2, cc: 103, help: "How far apart the echoes are, in notes, so they stay in time at any tempo. How long that is now is on the screen. Turned while it is echoing, the echoes bend to the new time like tape" },
   { id: "reverb", name: "Reverb", min: 0, max: 1, def: 0.5, unit: "%", cc: 24, help: "The room that the riff and the voice are both in. In the middle it is about what each instrument had before" },
   { id: "size", name: "Size", min: 0, max: 1, def: 0.5, unit: "%", cc: 25, help: "How big the room is, and how long it rings: small and short on the left, big and long on the right. Reverb is how much of it is heard" },
   { id: "sound", name: "Instrument", labels: SOUNDS, def: 3, cc: 101, help: "Which instrument is heard. It takes over with the next note, in the middle of a tune too" },
@@ -120,22 +123,44 @@ const scaleNow = () => 4 - Math.max(1, Math.min(4, Math.round(c.mood.getScaledVa
 const showScale = () => names.forEach((b, i) => b.classList.toggle("us-on", i === scaleNow()));
 c.mood.valueChangedEvent.addListener(showScale); showScale();
 put("instrument", Vintage.slide(c.sound, { width: 74 }));
+// Each knob has a lit arc round it as far as it is turned, and its value under its name: from across a stage a dial's own mark is too small to see.
+// The arc grows from 0, either way, where a control goes below it.
+function lit(state) {
+  const { el } = Vintage.dial(state, { size: 88, kind: "bar" }), face = el.querySelector(".v-face"), ring = document.createElement("canvas"), g = ring.getContext("2d"), says = document.createElement("div");
+  ring.className = "us-ring"; says.className = "us-value"; face.append(ring); el.append(says);
+  const turn = v => (-225 + 270 * v) * Math.PI / 180;
+  const show = () => {
+    says.textContent = state.text();
+    const across = Math.round(ring.getBoundingClientRect().width * (window.devicePixelRatio || 1)), { min, max } = state.range, from = min < 0 ? -min / (max - min) : 0, at = state.labels ? state.getScaledValue() / max : state.getNormalisedValue();
+    if (!across) return;
+    if (ring.width !== across) ring.width = ring.height = across;
+    g.setTransform(across / 2.4, 0, 0, across / 2.4, across / 2, across / 2);
+    g.clearRect(-1.2, -1.2, 2.4, 2.4); g.lineCap = "round";
+    const arc = (a, b, colour, wide) => { g.strokeStyle = colour; g.lineWidth = wide; g.beginPath(); g.arc(0, 0, 1.07, turn(Math.min(a, b)), turn(Math.max(a, b))); g.stroke(); };
+    arc(0, 1, "#0b0a08", 0.15);
+    arc(from, at, "rgba(255,160,40,0.35)", 0.2); arc(from, at, "#ffb53a", 0.1);
+  };
+  state.valueChangedEvent.addListener(() => Lab.inTurn(ring, show));
+  new ResizeObserver(show).observe(ring);
+  show();
+  return { el };
+}
 // One dial that stands for one of several controls, whichever pick() says. It is always on the page and always the same dial: only what it moves
 // changes, with its name, its tooltip and what a right click learns. Each control keeps its own value.
-function standsFor(list, pick, options) {
+function standsFor(list, pick) {
   const listeners = new Set(), now = () => list[pick()], tell = () => listeners.forEach(fn => fn(now().getNormalisedValue()));
-  const front = { name: now().name, help: now().help, getNormalisedValue: () => now().getNormalisedValue(), setNormalisedValue: v => now().setNormalisedValue(v), reset: () => now().reset(), valueChangedEvent: { addListener: fn => listeners.add(fn) } };
-  const { el } = Vintage.dial(front, options), name = el.querySelector(".v-name");
+  const front = { name: now().name, help: now().help, getNormalisedValue: () => now().getNormalisedValue(), setNormalisedValue: v => now().setNormalisedValue(v), reset: () => now().reset(), text: () => now().text(), get range() { return now().range; }, valueChangedEvent: { addListener: fn => listeners.add(fn) } };
+  const { el } = lit(front), name = el.querySelector(".v-name");
   list.forEach(control => control.valueChangedEvent.addListener(() => { if (control === now()) tell(); }));
   const show = () => { const { id, name: called, help, cc } = now(); name.textContent = called; el.dataset.param = id; el.title = `${help}. Double-click to reset\nCC ${cc}`; el.querySelectorAll("[title]").forEach(part => { part.title = el.title; }); tell(); };
   show();
   return { el, show };
 }
 const three = document.createElement("div"); three.className = "us-three"; put("instrument", { el: three });
-const dials = [0, 1, 2].map(i => standsFor(VOICE_DIALS.map(voice => c[voice[i].id]), () => c.sound.getScaledValue(), { size: 96 }));
+const dials = [0, 1, 2].map(i => standsFor(VOICE_DIALS.map(voice => c[voice[i].id]), () => c.sound.getScaledValue()));
 three.append(...dials.map(dial => dial.el));
 c.sound.valueChangedEvent.addListener(() => dials.forEach(dial => dial.show()));
-for (const id of ["level", "delay", "reverb", "size"]) put("mix", Vintage.dial(c[id], { size: 84 }));
+for (const id of ["level", "delay", "delay_time", "reverb", "size"]) put("mix", lit(c[id]));
 document.querySelectorAll(".pane").forEach(pane => Vintage.screws(pane, { size: 15 }));
 
 // From the computer's keyboard, when the window has it.
@@ -195,13 +220,13 @@ function draw() {
     print(i > 1 ? "Silence" : "Melody", L + i * wide + 26, y + 48, 40, here ? i > 1 ? "#f2e6c9" : "#1a1206" : "#c9b78f");
     if (here) { g.fillStyle = "#fff1cf"; g.fillRect(L + (i + (seen.beat % 4) / 4) * wide, y - 8, 6, 82); }
   }
-  print(`${c.sound.text()}, ${+seen.tempo.toFixed(1)} BPM`, L, 766, 44, "#c9b78f");
+  print(`${c.sound.text()}, ${+seen.tempo.toFixed(1)} BPM, echo ${(ECHO_BEATS[c.delay_time.getScaledValue()] * 60 / seen.tempo).toFixed(2)} s`, L, 766, 44, "#c9b78f");
   [["#6fcf5a", "Melodies"], ["#f2d23a", "Dice"], ["#ff9a3c", "Hold"], ["#ff5a4c", "End"]].forEach(([colour, name], i) => { const x = 960 + i * 270; g.fillStyle = colour; g.fillRect(x, 734, 38, 38); print(name, x + 52, 768, 44, "#c9b78f"); });
 }
 
 draw();
 document.fonts?.ready.then(draw);
-c.sound.valueChangedEvent.addListener(draw);
+c.sound.valueChangedEvent.addListener(draw); c.delay_time.valueChangedEvent.addListener(draw);
 
 Lab.fit(document.getElementById("panel"), ...(plugin ? [0, 0] : [40, 60]));
 

@@ -14,6 +14,8 @@
 // The voices, the voice that comes in, and the delay and the room they share. In blocks of 128 samples.
 namespace capsule
 {
+inline constexpr std::array echoBeats { 0.25, 0.5, 0.75, 1.0, 1.5 };   // how far apart the echoes are, for each of Delay Time's five
+
 struct Mix
 {
     double levelDb = 0.0;
@@ -22,6 +24,7 @@ struct Mix
     Strings::Dials strings {};
     Wind::Dials wind {};
     Tine::Dials tine {}, string {};
+    double echoBeats = 0.75;
 };
 
 class Sound
@@ -104,8 +107,8 @@ public:
         const auto duckTo = heard > 0.05 ? 1.0 : 0.0;
         speaks += (duckTo - speaks) * (duckTo > 0.0 ? 0.05 : 0.006);
 
-        // A dotted eighth, so it falls between the notes, and it goes on into the room.
-        echo.set ({ static_cast<float> (0.75 * 60.0 / pads.bpm), static_cast<float> (0.3 + 0.25 * mix.delay), 0.7f, 0.35f, 0.1f, false });
+        // In time with the tune, and it goes on into the room.
+        echo.set ({ static_cast<float> (mix.echoBeats * 60.0 / pads.bpm), static_cast<float> (0.3 + 0.25 * mix.delay), 0.7f, 0.35f, 0.1f, false });
         const auto big = static_cast<float> (std::pow (2.0, 2.0 * wide - 1.0));   // half to twice
         room.set ({ big, big, -1.0f, 0.5f, 0.4f, hall, false });
         for (std::size_t i = 0; i < blockSize; ++i)
