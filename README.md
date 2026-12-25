@@ -28,7 +28,7 @@ It takes its tempo from the project, and plays whether or not the project is pla
 
 1. Press **Question**. It starts at once.
 2. Press **Answer** or **Both** while it goes, and it changes to that one.
-3. Press **Dice** for a new one. While one is going, the new one starts at once in a key close to the last.
+3. Press **Dice** for a new one. While one is going it carries on in time, and the new one takes over from its next note.
 4. Slide **Mood**: the same melody in a brighter or a darker scale.
 5. Hold **Hold** to pulse the note it is on.
 6. Press **End** to take it home.

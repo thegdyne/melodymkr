@@ -251,12 +251,7 @@ private:
             }
         const auto isDice = isPressed (now.dice, was.dice);
         if (isDice)
-        {
-            const auto isGoing = sound->player.isRunning();
-            throwDice (isGoing);
-            if (isGoing)
-                pressed = static_cast<int> (chosen);
-        }
+            throwDice (sound->player.isRunning());   // it goes on in time: only the green pads start one
         if (isDice || newScale != scale)
         {
             scale = newScale;

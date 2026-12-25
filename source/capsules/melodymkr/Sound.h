@@ -72,7 +72,7 @@ public:
             if ((b.rests += static_cast<double> (blockSize) / rate) > 14.0)   // nothing to play: left to rest
                 continue;
             sound (v);
-            const auto to = b.isGone ? 0.0 : loud * std::pow (10.0, trims[b.as] / 20.0);
+            const auto to = loud * std::pow (10.0, trims[b.as] / 20.0);
             const auto isLow = v >= lowStrings;
             const auto space = rooms[b.as] * (isLow ? deepRoom : 1.0);
             for (std::size_t i = 0; i < blockSize; ++i)
@@ -120,7 +120,6 @@ private:
     {
         double rests = 1e9, gain = 1.0;
         std::size_t as = 0;
-        bool isGone = false;
     };
     static constexpr std::array<double, padVoices> trims { -7.5, -8.7, -10.0, -11.8, -9.5 };   // dB, so the five are as loud as each other: measured
     static constexpr std::array<double, padVoices> rooms { 0.3, 0.35, 0.45, 0.35, 0.35 };      // how much of the room each has
@@ -151,11 +150,8 @@ private:
         if (d.what == What::strike)
         {
             b.rests = 0.0;
-            b.isGone = false;
             b.as = d.as;
         }
-        else if (d.what == What::gone)
-            b.isGone = true;
 
         if (isStrings (d.voice))
         {

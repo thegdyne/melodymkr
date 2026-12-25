@@ -88,7 +88,7 @@ public:
     // One thing for the voices to do. They are done in order.
     struct Do
     {
-        enum class What { strike, release, releaseAll, hush, gone } what = What::strike;
+        enum class What { strike, release, releaseAll, hush } what = What::strike;
         std::size_t voice = 0, slot = 0;
         std::size_t as = 0;    // which pad's voice the deep note plays with
         int midi = 0;
@@ -165,20 +165,14 @@ public:
             homeAt = 0.0;
         }
         const auto nowBar = static_cast<long> (std::floor ((beat + step / 2.0) / bar));
-        takeTunes (nowBar, step, band);
+        takeTunes();
         if (nowBar != lastBar)
         {
             lastBar = nowBar;
             onBar (nowBar, band);
         }
-        changeVoice (band);
-        if (deep)
-        {
-            if (beat >= deepUntil)
-                hushBass();
-            else if (playing && ! ending && ! tunes[tune].notes.empty() && deepOf() != deepMidi)
-                bass (band);   // it goes with the scale
-        }
+        if (deep && beat >= deepUntil)
+            hushBass();
         heldPad (pads.hold);
         const auto& t = tunes[tune];
         // An answer's last note. A question's isn't home, so it is taken there.
@@ -202,35 +196,28 @@ private:
         double at = 0.0;
         std::size_t voice = 0, slot = 0;
     };
-    void takeTunes (long nowBar, double step, std::size_t band) noexcept
+    // Dice and the scales make no sound of their own: what is sounding is left alone, the count goes on, and it is heard from the next
+    // note that is due. Not in an ending, which is taken home as it began.
+    void takeTunes() noexcept
     {
         for (std::size_t i = 0; i < tunes.size(); ++i)
         {
             const auto& next = asked[i];
             auto& t = tunes[i];
             const auto on = playing && i == tune;
-            const auto isMood = on && next.root == t.root && next.notes.count == t.notes.count;
-            // The scale is heard at once. Another tune in the place of the one that is playing waits for its bar.
-            if (next.number == t.number || (on && (ending || (nowBar == lastBar && ! isMood))))
+            if (next.number == t.number || (on && ending))
                 continue;
+            const auto isMood = next.root == t.root && next.notes.count == t.notes.count;   // the same riff in another scale
             t = next;
             if (! on)
                 continue;
             if (! isMood)
-                nextNote = static_cast<std::size_t> (std::count_if (t.notes.begin(), t.notes.end(), [&] (const auto& n) { return start + n.beat * eighth < beat - step; }));
-            else if (note >= 0)
             {
-                // The note that is sounding moves too, if the new scale has another in its place.
-                const auto at = static_cast<std::size_t> (note);
-                const auto to = t.midi (t.notes[at].rung);
-                const auto isLast = at + 1 >= t.notes.count;
-                const auto left = start + (isLast ? pass : t.notes[at + 1].beat * eighth) - beat;
-                if (held)
-                    holdFrom = to;
-                else if (to != last && left > 0.2)
-                    press (band, to, 0.62, band == wind && isLast ? std::max (0.2, left - 0.5) : left * 0.95, false);
-                last = to;
+                nextNote = static_cast<std::size_t> (std::count_if (t.notes.begin(), t.notes.end(), [&] (const auto& n) { return start + n.beat * eighth < beat; }));
+                note = holdIndex = none;
             }
+            else if (held && note >= 0)
+                last = holdFrom = t.midi (t.notes[static_cast<std::size_t> (note)].rung);   // the pulses go with it
         }
     }
 
@@ -293,7 +280,10 @@ private:
         note = none;
         playing = true;
         if (held)
+        {
             hushBass();
+            deepAs = band;
+        }
         else
             bass (band);
     }
@@ -324,6 +314,7 @@ private:
     void bass (std::size_t band) noexcept
     {
         hushBass();
+        deepAs = band;
         const auto beats = start + pass - 0.1 - beat;
         if (band == wind || beats < 0.5)   // Wind has one breath, so it plays the melody alone
             return;
@@ -399,34 +390,6 @@ private:
         endAt = 0;
         wantEnd = false;
         note = none;
-    }
-
-    // Another voice is heard at once: the old one stops, and the note it was on is played again on the new one. With nothing
-    // playing, one note, to hear it by.
-    void changeVoice (std::size_t band) noexcept
-    {
-        if (wasVoice == voiceCount)
-            wasVoice = band;
-        if (band == wasVoice)
-            return;
-        const auto& t = tunes[tune];
-        const auto at = playing ? note : static_cast<int> (t.notes.count) - 1;
-        todo.add ({ Do::What::gone, wasVoice });
-        dropDue (wasVoice);
-        if (at >= 0 && ! ending && ! held && at < static_cast<int> (t.notes.count))   // not in an ending: its notes aren't the tune's
-        {
-            const auto i = static_cast<std::size_t> (at);
-            const auto left = playing ? start + (i + 1 < t.notes.count ? t.notes[i + 1].beat * eighth : t.notes[i].beat * eighth + 2.0) - beat : 2.0;
-            if (left > 0.12)
-                press (band, t.midi (t.notes[i].rung), 0.7, left * 0.95, true);
-        }
-        if (deep || wasVoice == wind)   // and so does the deep note
-        {
-            hushBass();
-            if (playing && running && ! ending && ! held)
-                bass (band);
-        }
-        wasVoice = band;
     }
 
     // Hold: the note he is on, four times a beat. The tune goes on in silence underneath, so letting go drops back in where it has
@@ -505,11 +468,21 @@ private:
             const auto beats = isLast ? std::min (5.0, pass - t.notes[i].beat * eighth) : std::min (0.75, (t.notes[i + 1].beat - t.notes[i].beat) * eighth);
             press (band, midi, t.notes[i].force, band == wind && isLast ? std::max (0.5, beats - breath * beatsPerSecond) : beats * 0.98, isAgain);
             note = static_cast<int> (i);
+            // The deep note follows a new key, scale or voice, together with the first note of it.
+            if (deepAs != band || (deep && deepOf() != deepMidi))
+                bass (band);
         }
     }
 
     void press (std::size_t voice, int midi, double force, double beats, bool tongue, std::size_t as = voiceCount) noexcept
     {
+        // Another voice takes over with its first note. A plucked one would ring on for seconds, so a hand is laid on it.
+        if (voice < padVoices && voice != sounding)
+        {
+            if (sounding == gut || sounding == steel)
+                todo.add ({ Do::What::hush, sounding });
+            sounding = voice;
+        }
         const auto slot = counts[voice]++ % 8;
         if (voice == tine || voice == string || voice == lowTines)
             due.add ({ beat + beats, voice, slot });
@@ -560,7 +533,7 @@ private:
     double beat = 0.0, start = 0.0, cycle = 0.0, span = 0.0, homeAt = 0.0;
     long lastBar = -1;
     int want = none, rounds = 0, part = 0, note = none, last = 0;
-    std::size_t tune = 0, nextNote = 0, endAt = 0, wasVoice = voiceCount;
+    std::size_t tune = 0, nextNote = 0, endAt = 0;
     bool running = false, playing = false, ending = false, wantEnd = false, wasHeld = false;
 
     bool held = false;
@@ -568,7 +541,8 @@ private:
     double holdNext = 0.0;
 
     bool deep = false;
-    std::size_t deepVoice = lowTines;
+    std::size_t deepVoice = lowTines, deepAs = voiceCount;   // the deep note's own voice, and the one it goes with
+    std::size_t sounding = voiceCount;                       // the voice that played last
     int deepMidi = 0;
     double deepUntil = 0.0;
 

@@ -29,7 +29,9 @@ number for the song, its key, and which of the three was on.
   (two semitones as a rule), once in five well below, as a lower voice, and once in five on the question's own note.
 - A press starts at once: two bars of melody, two of silence, round and round until End. The riff never changes; the deep note under
   it does, over four rounds.
-- Dice throws a new song in another key. While one is going, its new one starts at once, in a key close to the last.
+- Dice throws a new song in another key. While one is going, the new one is in a key close to the last.
+- **Only the green pads start a melody.** Dice, a scale and a voice make no sound of their own: the count goes on, and they are heard from
+  the next note that is due. The deep note changes with that note. Stopped, they are silent.
 - Hold pulses the note it is on, four times a beat, and the tune goes on unheard underneath.
 - End takes it home: the ending always falls to the home note.
 - Mood changes the scale and keeps the melody. Of the slider, only where it stops counts.

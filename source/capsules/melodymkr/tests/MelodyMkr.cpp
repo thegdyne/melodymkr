@@ -305,6 +305,79 @@ TEST_CASE ("The voices sound as the sketch's do", "[capsule][sketch]")
     }
 }
 
+TEST_CASE ("Only the green pads start anything: Dice, a scale and a voice are heard from the next note", "[capsule]")
+{
+    using capsule::Player;
+    constexpr double beatsABlock = 128.0 / 48000.0 * 88.0 / 60.0;
+    for (std::uint32_t number = 0; number < 300; ++number)
+        for (const auto what : { "dice", "scale", "voice" })
+        {
+            const std::string pad = what;
+            const auto player = std::make_unique<Player>(), same = std::make_unique<Player>();
+            Player::Pads pads, before;
+            const auto lay = [] (Player& p, std::uint32_t song, int key, std::size_t scale, int laid) {
+                const auto made = capsule::hooks::songOf (song);
+                for (std::size_t i = 0; i < made.tunes.size(); ++i)
+                    p.setTune (i, capsule::Laid::of (made.tunes[i], key, scale, laid));
+            };
+            for (auto* p : { player.get(), same.get() })
+            {
+                p->prepare (48000.0);
+                lay (*p, number, 9, 2, 1);
+            }
+            pads.voice = before.voice = number % 5;
+            pads.pressed = before.pressed = static_cast<int> (number % 3);
+            // Pressed somewhere in the two bars, or in the silence.
+            const auto pressed = 10 + static_cast<int> (number * 13 % 3900);
+            const auto after = pad == "dice" ? number + 1000 : number;
+            const auto tune = capsule::hooks::songOf (after).tunes[number % 3];
+            for (int block = 0; block < 8000; ++block)
+            {
+                if (block == pressed)
+                {
+                    if (pad == "voice")
+                        pads.voice = (number + 1 + number / 5 % 4) % 5;
+                    else
+                        lay (*player, after, pad == "dice" ? 2 : 9, pad == "scale" ? 3 : 2, 2);
+                }
+                const auto& now = player->run (pads);
+                const auto& was = same->run (before);
+                pads.pressed = before.pressed = Player::none;
+                // The count is never moved.
+                REQUIRE (std::abs (player->shown().beat - same->shown().beat) < 1e-9);
+                REQUIRE (player->shown().round == same->shown().round);
+                if (block < pressed)
+                {
+                    REQUIRE (now.count == was.count);
+                    continue;
+                }
+                // Anything struck is a note of the riff that is due, or the deep note with one.
+                const auto beat = std::fmod (player->shown().beat - beatsABlock / 2.0, 16.0);
+                auto strikes = false;
+                for (const auto& d : now)
+                    strikes = strikes || d.what == Player::Do::What::strike;
+                if (! strikes)
+                    continue;
+                auto isDue = beat < 0.05;   // the start of a round
+                for (const auto& n : tune)
+                    isDue = isDue || std::abs (beat - n.beat / 2.0) < 0.09;   // Wind takes its breath a little early
+                INFO (pad << ", song " << number << ", pressed at " << pressed << ", block " << block);
+                REQUIRE (isDue);
+            }
+        }
+}
+
+TEST_CASE ("Stopped, Dice, a scale and a voice are silent", "[capsule]")
+{
+    Rig rig;
+    for (const auto* pad : { "roll", "mood_1", "sound_1", "sound_3", "roll", "sound_5", "mood_4" })
+    {
+        rig.press (pad);
+        CHECK (loudest (rig.play (0.5)) < 1e-6f);
+    }
+    CHECK (rig.state (atRunning) < 0.5f);
+}
+
 TEST_CASE ("The voices' pads move the switch, and all five sound", "[capsule]")
 {
     Rig rig;
