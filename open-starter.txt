@@ -1,5 +1,6 @@
-==> open-starter c63abe7, 25 Dec 19:58
-HEAD is now at c63abe7 Tube: as much memory as the sketch's, so a leap leaves the same wave behind [skip ci]
+==> open-starter ad93606, 25 Dec 21:05
+Previous HEAD position was c63abe7 Tube: as much memory as the sketch's, so a leap leaves the same wave behind [skip ci]
+HEAD is now at ad93606 MIDI: one channel for the default CCs, or all of them [skip ci]
 ==> Building the library's unit tests
 -- Version: 0.2.0
 -- CMake version: 4.5.1
@@ -26,10 +27,29 @@ HEAD is now at c63abe7 Tube: as much memory as the sketch's, so a leap leaves th
 -- Generating done (0.2s)
 -- Build files have been written to: ~/src/open-starter-next-auto/Builds/local
 [0/2] Re-checking globbed directories...
-ninja: no work to do.
+[1/33] Generating juce_binarydata_PluginUI/JuceLibraryCode/BinaryData1.cpp, juce_binarydata_PluginUI/JuceLibraryCode/BinaryData2.cpp, juce_binarydata_PluginUI/JuceLibraryCode/BinaryData3.cpp, juce_binarydata_PluginUI/JuceLibraryCode/BinaryData4.cpp, juce_binarydata_PluginUI/JuceLibraryCode/BinaryData5.cpp, juce_binarydata_PluginUI/JuceLibraryCode/BinaryData6.cpp, juce_binarydata_PluginUI/JuceLibraryCode/BinaryData7.cpp, juce_binarydata_PluginUI/JuceLibraryCode/BinaryData8.cpp, juce_binarydata_PluginUI/JuceLibraryCode/BinaryData9.cpp, juce_binarydata_PluginUI/JuceLibraryCode/BinaryData10.cpp, juce_binarydata_PluginUI/JuceLibraryCode/BinaryData11.cpp, juce_binarydata_PluginUI/JuceLibraryCode/BinaryData12.cpp, juce_binarydata_PluginUI/JuceLibraryCode/BinaryData13.cpp, juce_binarydata_PluginUI/JuceLibraryCode/BinaryData14.cpp, juce_binarydata_PluginUI/JuceLibraryCode/PluginUI.h
+[2/21] Building CXX object CMakeFiles/PluginUI.dir/juce_binarydata_PluginUI/JuceLibraryCode/BinaryData1.cpp.o
+[3/21] Building CXX object CMakeFiles/PluginUI.dir/juce_binarydata_PluginUI/JuceLibraryCode/BinaryData6.cpp.o
+[4/21] Linking CXX static library libPluginUI.a
+[5/21] Building CXX object CMakeFiles/Tests.dir/tests/PageFiles.cpp.o
+[6/21] Building CXX object CMakeFiles/Tests.dir/tests/EditorBurst.cpp.o
+[7/21] Building CXX object CMakeFiles/Tests.dir/tests/ArchitectureDocs.cpp.o
+[8/21] Building CXX object CMakeFiles/Tests.dir/tests/PluginBasics.cpp.o
+[9/21] Building CXX object CMakeFiles/Tests.dir/tests/PluginFoundation.cpp.o
+[10/21] Building CXX object CMakeFiles/Tests.dir/tests/StateAndLatency.cpp.o
+[11/21] Building CXX object CMakeFiles/Tests.dir/tests/StateData.cpp.o
+[12/21] Building CXX object CMakeFiles/Tests.dir/tests/MidiThreads.cpp.o
+[13/21] Building CXX object CMakeFiles/Tests.dir/tests/MidiMap.cpp.o
+[14/21] Building CXX object CMakeFiles/Tests.dir/tests/MidiLearn.cpp.o
+[15/21] Building CXX object CMakeFiles/Tests.dir/tests/WebParameterSync.cpp.o
+[16/21] Building CXX object CMakeFiles/Tests.dir/tests/TypedValues.cpp.o
+[17/21] Building CXX object CMakeFiles/Tests.dir/source/capsules/example/tests/OutputGainTests.cpp.o
+[18/21] Building CXX object CMakeFiles/Tests.dir/source/PluginEditor.cpp.o
+[19/21] Building CXX object CMakeFiles/Tests.dir/source/PluginProcessor.cpp.o
+[20/21] Linking CXX executable Tests
 ==> Unit tests
-Randomness seeded to: 2435692983
+Randomness seeded to: 1875693557
 ===============================================================================
-All tests passed (608619 assertions in 173 test cases)
+All tests passed (608628 assertions in 174 test cases)
 
-==> ALL PASSED: c63abe7 Tube: as much memory as the sketch's, so a leap leaves the same wave behind [skip ci]
+==> ALL PASSED: ad93606 MIDI: one channel for the default CCs, or all of them [skip ci]
