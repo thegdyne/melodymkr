@@ -1,7 +1,8 @@
-==> forehead-looper 83490d2, 25 Dec 20:02
-HEAD is now at 83490d2 1.2.1: the panel redraws only what has changed [package]
+==> forehead-looper ce13177, 25 Dec 21:47
+Previous HEAD position was 83490d2 1.2.1: the panel redraws only what has changed [package]
+HEAD is now at ce13177 MIDI: one channel for the default CCs, or all of them [skip ci]
 ==> Building the test host
-HEAD is now at c63abe7 Tube: as much memory as the sketch's, so a leap leaves the same wave behind [skip ci]
+HEAD is now at ad93606 MIDI: one channel for the default CCs, or all of them [skip ci]
 -- Configuring juceaide
 -- Building juceaide
 -- Exporting juceaide
@@ -12,8 +13,66 @@ HEAD is now at c63abe7 Tube: as much memory as the sketch's, so a leap leaves th
 -- Build files have been written to: ~/src/open-starter-auto/Builds/play-test
 [0/2] Re-checking globbed directories...
 ninja: no work to do.
-HEAD is now at 83490d2 1.2.1: the panel redraws only what has changed [package]
+HEAD is now at ce13177 MIDI: one channel for the default CCs, or all of them [skip ci]
 ==> Building the unit tests
+-- Version: 1.2.1
+-- CMake version: 4.5.1
+-- CMAKE_BUILD_TYPE: Release
+-- Compiler: AppleClang 21.0.0.21000401
+-- System: Darwin arm64
+-- Generator: Ninja
+-- CPM: Adding package Catch2@3.8.1 (v3.8.1)
+-- Configuring juceaide
+-- Building juceaide
+-- Exporting juceaide
+-- Testing juceaide
+-- Finished setting up juceaide
+-- Building CLAP with CLAP_CXX_STANDARD=17
+-- CLAP version: 1.2.7
+-- Creating CLAP Pamplejuce_CLAP from Pamplejuce
+-- Setting Misbehaviour handler level to 'Ignore'
+-- Setting Checking handler level to 'Minimal'
+-- Setting event resolution to 0 samples (no sample-accurate automation)
+-- Setting "Always split block" to OFF
+-- Setting "Use JUCE parameter ranges" to OFF
+-- Copy After Build
+-- Configuring done (3.5s)
+-- Generating done (0.2s)
+-- Build files have been written to: ~/src/forehead-looper-auto/Builds/local
+[0/2] Re-checking globbed directories...
+[1/33] Generating juce_binarydata_PluginUI/JuceLibraryCode/BinaryData1.cpp, juce_binarydata_PluginUI/JuceLibraryCode/BinaryData2.cpp, juce_binarydata_PluginUI/JuceLibraryCode/BinaryData3.cpp, juce_binarydata_PluginUI/JuceLibraryCode/BinaryData4.cpp, juce_binarydata_PluginUI/JuceLibraryCode/BinaryData5.cpp, juce_binarydata_PluginUI/JuceLibraryCode/BinaryData6.cpp, juce_binarydata_PluginUI/JuceLibraryCode/BinaryData7.cpp, juce_binarydata_PluginUI/JuceLibraryCode/BinaryData8.cpp, juce_binarydata_PluginUI/JuceLibraryCode/BinaryData9.cpp, juce_binarydata_PluginUI/JuceLibraryCode/BinaryData10.cpp, juce_binarydata_PluginUI/JuceLibraryCode/BinaryData11.cpp, juce_binarydata_PluginUI/JuceLibraryCode/BinaryData12.cpp, juce_binarydata_PluginUI/JuceLibraryCode/BinaryData13.cpp, juce_binarydata_PluginUI/JuceLibraryCode/BinaryData14.cpp, juce_binarydata_PluginUI/JuceLibraryCode/PluginUI.h
+[2/21] Building CXX object CMakeFiles/PluginUI.dir/juce_binarydata_PluginUI/JuceLibraryCode/BinaryData1.cpp.o
+[3/21] Building CXX object CMakeFiles/PluginUI.dir/juce_binarydata_PluginUI/JuceLibraryCode/BinaryData6.cpp.o
+[4/21] Linking CXX static library libPluginUI.a
+[5/21] Building CXX object CMakeFiles/Tests.dir/tests/PageFiles.cpp.o
+[6/21] Building CXX object CMakeFiles/Tests.dir/tests/EditorBurst.cpp.o
+[7/21] Building CXX object CMakeFiles/Tests.dir/tests/ArchitectureDocs.cpp.o
+[8/21] Building CXX object CMakeFiles/Tests.dir/tests/MidiThreads.cpp.o
+[9/21] Building CXX object CMakeFiles/Tests.dir/tests/StateAndLatency.cpp.o
+[10/21] Building CXX object CMakeFiles/Tests.dir/tests/PluginBasics.cpp.o
+[11/21] Building CXX object CMakeFiles/Tests.dir/tests/PluginFoundation.cpp.o
+[12/21] Building CXX object CMakeFiles/Tests.dir/tests/MidiMap.cpp.o
+[13/21] Building CXX object CMakeFiles/Tests.dir/tests/TypedValues.cpp.o
+[14/21] Building CXX object CMakeFiles/Tests.dir/tests/WebParameterSync.cpp.o
+[15/21] Building CXX object CMakeFiles/Tests.dir/source/capsules/four-head-looper/tests/Effects.cpp.o
+[16/21] Building CXX object CMakeFiles/Tests.dir/tests/MidiLearn.cpp.o
+[17/21] Building CXX object CMakeFiles/Tests.dir/source/PluginEditor.cpp.o
+[18/21] Building CXX object CMakeFiles/Tests.dir/source/capsules/four-head-looper/tests/Looper.cpp.o
+[19/21] Building CXX object CMakeFiles/Tests.dir/source/PluginProcessor.cpp.o
+[20/21] Linking CXX executable Tests
+==> Unit tests
+Randomness seeded to: 691471649
+===============================================================================
+All tests passed (368625 assertions in 80 test cases)
+
+Filters: [.write-controls-doc] [.write-controls-doc]
+Randomness seeded to: 1346475450
+===============================================================================
+All tests passed (2 assertions in 1 test case)
+
+==> docs/CONTROLS.md is up to date
+==> Building and installing the plugin
+==> Building ce13177 MIDI: one channel for the default CCs, or all of them [skip ci]
 -- Version: 1.2.1
 -- CMake version: 4.5.1
 -- CMAKE_BUILD_TYPE: Release
@@ -39,50 +98,47 @@ HEAD is now at 83490d2 1.2.1: the panel redraws only what has changed [package]
 -- Generating done (0.2s)
 -- Build files have been written to: ~/src/forehead-looper-auto/Builds/local
 [0/2] Re-checking globbed directories...
-ninja: no work to do.
-==> Unit tests
-Randomness seeded to: 681239433
-===============================================================================
-All tests passed (368616 assertions in 79 test cases)
-
-Filters: [.write-controls-doc] [.write-controls-doc]
-Randomness seeded to: 2804700636
-===============================================================================
-All tests passed (2 assertions in 1 test case)
-
-==> docs/CONTROLS.md is up to date
-==> Building and installing the plugin
-==> Building 83490d2 1.2.1: the panel redraws only what has changed [package]
--- Version: 1.2.1
--- CMake version: 4.5.1
--- CMAKE_BUILD_TYPE: Release
--- Compiler: AppleClang 21.0.0.21000401
--- System: Darwin arm64
--- Generator: Ninja
--- CPM: Adding package Catch2@3.8.1 (v3.8.1)
--- Configuring juceaide
--- Building juceaide
--- Exporting juceaide
--- Testing juceaide
--- Finished setting up juceaide
--- Building CLAP with CLAP_CXX_STANDARD=17
--- CLAP version: 1.2.7
--- Creating CLAP Pamplejuce_CLAP from Pamplejuce
--- Setting Misbehaviour handler level to 'Ignore'
--- Setting Checking handler level to 'Minimal'
--- Setting event resolution to 0 samples (no sample-accurate automation)
--- Setting "Always split block" to OFF
--- Setting "Use JUCE parameter ranges" to OFF
--- Copy After Build
--- Configuring done (3.3s)
--- Generating done (0.2s)
--- Build files have been written to: ~/src/forehead-looper-auto/Builds/local
-[0/2] Re-checking globbed directories...
-[1/2] Building VST3 manifest helper for Pamplejuce
--- Configuring done (0.0s)
+[1/7] Building VST3 manifest helper for Pamplejuce
+-- Configuring done (0.1s)
 -- Generating done (0.0s)
 -- Build files have been written to: ~/src/forehead-looper-auto/Builds/local/vst3_helpers/Pamplejuce
 ninja: no work to do.
+[2/7] Building CXX object CMakeFiles/Pamplejuce.dir/source/PluginEditor.cpp.o
+[3/7] Building CXX object CMakeFiles/Pamplejuce.dir/source/PluginProcessor.cpp.o
+[4/7] Linking CXX static library "Pamplejuce_artefacts/Release/libForeHead Looper_SharedCode.a"
+[5/7] Linking CXX CFBundle shared module "Pamplejuce_artefacts/Release/AU/ForeHead Looper.component/Contents/MacOS/ForeHead Looper"
+~/src/forehead-looper-auto/Builds/local/Pamplejuce_artefacts/Release/AU/ForeHead Looper.component: code has no resources but signature indicates they must be present
+-- Replacing invalid signature with ad-hoc signature
+~/src/forehead-looper-auto/Builds/local/Pamplejuce_artefacts/Release/AU/ForeHead Looper.component: replacing existing signature
+-- Destination ~/Library/Audio/Plug-Ins/Components/ForeHead Looper.component exists, overwriting
+-- Installing: ~/Library/Audio/Plug-Ins/Components/ForeHead Looper.component
+-- Installing: ~/Library/Audio/Plug-Ins/Components/ForeHead Looper.component/Contents
+-- Installing: ~/Library/Audio/Plug-Ins/Components/ForeHead Looper.component/Contents/_CodeSignature
+-- Installing: ~/Library/Audio/Plug-Ins/Components/ForeHead Looper.component/Contents/_CodeSignature/CodeResources
+-- Installing: ~/Library/Audio/Plug-Ins/Components/ForeHead Looper.component/Contents/MacOS
+-- Installing: ~/Library/Audio/Plug-Ins/Components/ForeHead Looper.component/Contents/MacOS/ForeHead Looper
+-- Installing: ~/Library/Audio/Plug-Ins/Components/ForeHead Looper.component/Contents/Resources
+-- Installing: ~/Library/Audio/Plug-Ins/Components/ForeHead Looper.component/Contents/Resources/AppIcon.icns
+-- Installing: ~/Library/Audio/Plug-Ins/Components/ForeHead Looper.component/Contents/Info.plist
+-- Installing: ~/Library/Audio/Plug-Ins/Components/ForeHead Looper.component/Contents/PkgInfo
+[6/7] Linking CXX CFBundle shared module "Pamplejuce_artefacts/Release/VST3/ForeHead Looper.vst3/Contents/MacOS/ForeHead Looper"
+~/src/forehead-looper-auto/Builds/local/Pamplejuce_artefacts/Release/VST3/ForeHead Looper.vst3: code has no resources but signature indicates they must be present
+-- Replacing invalid signature with ad-hoc signature
+~/src/forehead-looper-auto/Builds/local/Pamplejuce_artefacts/Release/VST3/ForeHead Looper.vst3: replacing existing signature
+removing moduleinfo.json
+creating ~/src/forehead-looper-auto/Builds/local/Pamplejuce_artefacts/Release/VST3/ForeHead Looper.vst3/Contents/Resources/moduleinfo.json
+-- Destination ~/Library/Audio/Plug-Ins/VST3/ForeHead Looper.vst3 exists, overwriting
+-- Installing: ~/Library/Audio/Plug-Ins/VST3/ForeHead Looper.vst3
+-- Installing: ~/Library/Audio/Plug-Ins/VST3/ForeHead Looper.vst3/Contents
+-- Installing: ~/Library/Audio/Plug-Ins/VST3/ForeHead Looper.vst3/Contents/_CodeSignature
+-- Installing: ~/Library/Audio/Plug-Ins/VST3/ForeHead Looper.vst3/Contents/_CodeSignature/CodeResources
+-- Installing: ~/Library/Audio/Plug-Ins/VST3/ForeHead Looper.vst3/Contents/MacOS
+-- Installing: ~/Library/Audio/Plug-Ins/VST3/ForeHead Looper.vst3/Contents/MacOS/ForeHead Looper
+-- Installing: ~/Library/Audio/Plug-Ins/VST3/ForeHead Looper.vst3/Contents/Resources
+-- Installing: ~/Library/Audio/Plug-Ins/VST3/ForeHead Looper.vst3/Contents/Resources/AppIcon.icns
+-- Installing: ~/Library/Audio/Plug-Ins/VST3/ForeHead Looper.vst3/Contents/Resources/moduleinfo.json
+-- Installing: ~/Library/Audio/Plug-Ins/VST3/ForeHead Looper.vst3/Contents/Info.plist
+-- Installing: ~/Library/Audio/Plug-Ins/VST3/ForeHead Looper.vst3/Contents/PkgInfo
 ==> Installed ~/Library/Audio/Plug-Ins/Components/ForeHead Looper.component
 ==> Installed ~/Library/Audio/Plug-Ins/VST3/ForeHead Looper.vst3
 ==> Running auval aumf Fhlp Rmlb (try 1)
@@ -91,8 +147,8 @@ ninja: no work to do.
 ==> Building the test host
 [0/2] Re-checking globbed directories...
 ninja: no work to do.
-==> Playing ForeHead Looper, installed 24 Dec 19:15, 0 script(s) of its own
-ForeHead Looper 1.2.1, AudioUnit, 25 Dec 2026 8:02:43pm
+==> Playing ForeHead Looper, installed 25 Dec 21:48, 0 script(s) of its own
+ForeHead Looper 1.2.1, AudioUnit, 25 Dec 2026 9:48:47pm
       Every plugin: opens, and drums come through
 PASS  Every plugin: opens, and drums come through
       Every plugin: any sample rate and block size
@@ -112,40 +168,4 @@ PASS  Every plugin: a project loaded while it is playing
 
 7 passed, 0 failed
 ==> ALL PASSED
-==> Making the release zip
--- Version: 1.2.1
--- CMake version: 4.5.1
--- CMAKE_BUILD_TYPE: Release
--- Compiler: AppleClang 21.0.0.21000401
--- System: Darwin arm64
--- Generator: Ninja
--- CPM: Adding package Catch2@3.8.1 (v3.8.1)
--- Configuring juceaide
--- Building juceaide
--- Exporting juceaide
--- Testing juceaide
--- Finished setting up juceaide
--- Building CLAP with CLAP_CXX_STANDARD=17
--- CLAP version: 1.2.7
--- Creating CLAP Pamplejuce_CLAP from Pamplejuce
--- Setting Misbehaviour handler level to 'Ignore'
--- Setting Checking handler level to 'Minimal'
--- Setting event resolution to 0 samples (no sample-accurate automation)
--- Setting "Always split block" to OFF
--- Setting "Use JUCE parameter ranges" to OFF
--- Copy After Build
--- INTEL IPP FOUND at ~/src/forehead-looper-auto/Builds/package/_deps/ipp_include-src
--- Configuring done (3.5s)
--- Generating done (0.2s)
--- Build files have been written to: ~/src/forehead-looper-auto/Builds/package
-[0/2] Re-checking globbed directories...
-[1/2] Building VST3 manifest helper for Pamplejuce
--- Configuring done (0.0s)
--- Generating done (0.0s)
--- Build files have been written to: ~/src/forehead-looper-auto/Builds/package/vst3_helpers/Pamplejuce
-ninja: no work to do.
-Builds/package/zip/AU/ForeHead Looper.component: replacing existing signature
-Builds/package/zip/VST3/ForeHead Looper.vst3: replacing existing signature
-Builds/package/zip/Standalone/ForeHead Looper.app: replacing existing signature
-PACKAGED: ~/Desktop/ForeHead Looper-1.2.1-macOS.zip, 112M, a93d6803f0f476a5c5bc7d48e84307a83d46415230de7518239fac284f5a3026
-==> ALL PASSED: 83490d2 1.2.1: the panel redraws only what has changed [package]
+==> ALL PASSED: ce13177 MIDI: one channel for the default CCs, or all of them [skip ci]
