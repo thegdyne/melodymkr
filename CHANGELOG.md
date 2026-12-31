@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Linux:** a message to the panel is always sent whole. One cut short could kill the panel.
+
 ## 0.1.0
 
 Not released yet. The melody maker and all five of its voices.
